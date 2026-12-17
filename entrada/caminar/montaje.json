@@ -1,0 +1,136 @@
+{
+ "nota": "Orden de los cuadros para que el paso sea continuo y el bolso no cambie de lado. Numero = cuadro de la tira; [a, b] = torso de a con piernas de b; 'espejo' refleja las piernas.",
+ "direcciones": {
+  "abajo": {
+   "tira": "2d0748134c2c",
+   "corte": 182,
+   "pasos": [
+    [
+     3,
+     2
+    ],
+    [
+     3,
+     10,
+     "espejo"
+    ],
+    3,
+    7,
+    [
+     7,
+     5,
+     "espejo"
+    ],
+    [
+     7,
+     8
+    ],
+    [
+     6,
+     11
+    ],
+    [
+     6,
+     10
+    ],
+    [
+     6,
+     9
+    ],
+    6,
+    [
+     6,
+     5
+    ],
+    [
+     7,
+     4
+    ]
+   ]
+  },
+  "abajo_derecha": {
+   "tira": "ed49ccdc8b7a",
+   "corte": 180,
+   "pasos": [
+    1,
+    5,
+    10,
+    8,
+    3,
+    11,
+    1,
+    5,
+    10,
+    8,
+    3,
+    11
+   ]
+  },
+  "derecha": {
+   "tira": "d52de0a7f076",
+   "corte": 180,
+   "pasos": [
+    1,
+    2,
+    6,
+    7,
+    3,
+    4,
+    1,
+    2,
+    6,
+    7,
+    3,
+    4
+   ]
+  },
+  "arriba_derecha": {
+   "tira": "3bfec22b0d9a",
+   "corte": 180,
+   "pasos": [
+    9,
+    11,
+    2,
+    6,
+    7,
+    8,
+    9,
+    11,
+    2,
+    6,
+    7,
+    8
+   ]
+  },
+  "arriba": {
+   "tira": "aa7dce8f4971",
+   "corte": 186,
+   "pasos": [
+    6,
+    1,
+    5,
+    3,
+    11,
+    4,
+    2,
+    [
+     3,
+     1,
+     "espejo"
+    ],
+    7,
+    8,
+    [
+     8,
+     11,
+     "espejo"
+    ],
+    [
+     10,
+     4,
+     "espejo"
+    ]
+   ]
+  }
+ }
+}

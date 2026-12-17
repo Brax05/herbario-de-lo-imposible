@@ -1,0 +1,40 @@
+{
+ "_leeme": "Materiales, recetas y que hay en cada region. Es una propuesta: cambia cantidades y textos aqui, sin tocar codigo. herramienta vacia = a mano. Los dibujos estan en textures/materiales/<id>.png (o arte/mat_<id>.png si hay uno propio).",
+ "recupera_s": 300,
+ "capacidad": 10,
+ "capacidad_grande": 20,
+ "_alimenta": "cuanto llena cada cosa al comerla, de 0 a 1",
+ "materiales": [
+  {"id": "rama", "nombre": "Rama", "herramienta": "", "donde": "En el suelo, sobre todo cerca de los restos del naufragio.", "nota": "Seca, liviana y terca. Sirve para casi todo."},
+  {"id": "piedra", "nombre": "Piedra", "herramienta": "", "donde": "En el suelo, al lado de las rocas grandes.", "nota": "Si cabe en la mano y pesa, sirve."},
+  {"id": "fibra", "nombre": "Fibra", "herramienta": "", "donde": "Helechos, matas y espigas.", "nota": "Trenzada aguanta más que mi paciencia."},
+  {"id": "concha", "nombre": "Concha", "herramienta": "", "donde": "En la arena de la playa.", "nota": "Lentejo dice que no es pariente suya."},
+  {"id": "tela", "nombre": "Tela", "herramienta": "", "donde": "Solo en los restos del naufragio. Hay poca.", "nota": "Era la vela. Ahora es lo que haga falta."},
+  {"id": "hoja_ancha", "nombre": "Hoja ancha", "herramienta": "cuchillo", "donde": "Palmas y cocoteros.", "nota": "Impermeable. Comprobado bajo la lluvia."},
+  {"id": "resina", "nombre": "Resina", "herramienta": "cuchillo", "donde": "Troncos de los árboles. También los rojos de la pradera.", "nota": "Pega todo. También mis dedos."},
+  {"id": "gota_luz", "nombre": "Gota de luz", "herramienta": "cuchillo", "donde": "Plantas que brillan.", "nota": "Sigue encendida fuera de la planta. No sé por qué."},
+  {"id": "cuarzo", "nombre": "Cuarzo", "herramienta": "pico", "donde": "Dentro de las rocas grandes y las de sal.", "nota": "Dobla la luz. Con paciencia, es un lente."},
+  {"id": "baya", "nombre": "Bayas", "herramienta": "", "alimenta": {"hambre": 0.22, "sed": 0.05}, "donde": "Arbustos bajos, cerca del agua y del sendero.", "nota": "Un pájaro comió tres y sigue vivo. Evidencia suficiente."},
+  {"id": "coco", "nombre": "Coco", "herramienta": "cuchillo", "alimenta": {"hambre": 0.3, "sed": 0.35}, "donde": "Al pie de los cocoteros. A veces caen si los empujo.", "nota": "Comida, agua y casco, todo en uno."}
+ ],
+ "recetas": [
+  {"id": "mesa", "nombre": "Mesa de trabajo", "con": {"rama": 4, "piedra": 2, "fibra": 2}, "para": "Para fabricar todo lo demás."},
+  {"id": "cuchillo", "nombre": "Cuchillo de piedra", "con": {"rama": 1, "piedra": 1, "fibra": 2}, "para": "Corta hoja ancha, resina y gotas de luz."},
+  {"id": "pico", "nombre": "Pico", "con": {"rama": 2, "piedra": 2, "fibra": 2}, "para": "Saca cuarzo de las rocas grandes."},
+  {"id": "bolso", "nombre": "Bolso grande", "con": {"tela": 3, "fibra": 4}, "para": "Llevo 20 de cada cosa, en vez de 10."},
+  {"id": "suelas", "nombre": "Suelas", "con": {"hoja_ancha": 2, "resina": 2, "fibra": 1}, "para": "Corro un 10 % más rápido."},
+  {"id": "farol", "nombre": "Farol", "con": {"concha": 1, "gota_luz": 2, "fibra": 1}, "para": "Pinto y descubro desde más lejos."},
+  {"id": "lupa", "nombre": "Lupa", "con": {"cuarzo": 1, "rama": 1, "resina": 1}, "para": "Veo los materiales en el minimapa. La fibra no: está en todas partes."}
+ ],
+ "regiones": {
+  "Playa del Naufragio": ["concha", "rama", "tela", "piedra", "fibra", "hoja_ancha", "baya", "coco"],
+  "Bosque del Sendero": ["fibra", "piedra", "rama", "resina", "gota_luz", "cuarzo", "baya"],
+  "Selva Tinta": ["hoja_ancha", "fibra", "resina", "gota_luz"],
+  "Pantano de las Lentes": ["gota_luz", "fibra", "cuarzo"],
+  "Lago Espejo": ["piedra", "cuarzo", "gota_luz"],
+  "Aldea de los Zorros": ["fibra", "resina", "rama", "piedra", "baya"],
+  "Montes de Pizarra": ["cuarzo", "piedra"],
+  "Acantilados de Sal": ["concha", "piedra", "cuarzo"],
+  "Cráter Dormido": ["cuarzo", "gota_luz", "piedra"]
+ }
+}

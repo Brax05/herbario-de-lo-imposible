@@ -1,0 +1,12 @@
+# Godot: se regenera al abrir el proyecto
+.godot/
+/android/
+*.tmp
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Herramientas locales
+.claude/

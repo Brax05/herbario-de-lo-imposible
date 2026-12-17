@@ -1,0 +1,295 @@
+{
+ "cols": 8,
+ "rows": 5,
+ "zona_m": 192.0,
+ "demo": [
+  3,
+  3
+ ],
+ "regiones": [
+  {
+   "nombre": "Playa del Naufragio",
+   "centro": [
+    3.4,
+    4.35
+   ],
+   "rotulo": [
+    4.531,
+    4.594
+   ],
+   "tipo": "arena"
+  },
+  {
+   "nombre": "Bosque del Sendero",
+   "centro": [
+    3.5,
+    3.45
+   ],
+   "rotulo": [
+    4.974,
+    3.828
+   ],
+   "tipo": "bosque"
+  },
+  {
+   "nombre": "Selva Tinta",
+   "centro": [
+    1.3,
+    3.0
+   ],
+   "rotulo": [
+    1.172,
+    2.146
+   ],
+   "tipo": "bosque"
+  },
+  {
+   "nombre": "Pantano de las Lentes",
+   "centro": [
+    2.1,
+    1.7
+   ],
+   "rotulo": [
+    1.562,
+    1.302
+   ],
+   "tipo": "pantano"
+  },
+  {
+   "nombre": "Lago Espejo",
+   "centro": [
+    4.3,
+    2.25
+   ],
+   "rotulo": [
+    4.974,
+    2.917
+   ],
+   "tipo": "agua"
+  },
+  {
+   "nombre": "Aldea de los Zorros",
+   "centro": [
+    5.4,
+    1.7
+   ],
+   "rotulo": [
+    5.667,
+    2.052
+   ],
+   "tipo": "aldea"
+  },
+  {
+   "nombre": "Montes de Pizarra",
+   "centro": [
+    3.5,
+    0.75
+   ],
+   "rotulo": [
+    3.281,
+    0.26
+   ],
+   "tipo": "monte"
+  },
+  {
+   "nombre": "Acantilados de Sal",
+   "centro": [
+    6.8,
+    3.0
+   ],
+   "rotulo": [
+    6.797,
+    3.604
+   ],
+   "tipo": "acantilado"
+  },
+  {
+   "nombre": "Cráter Dormido",
+   "centro": [
+    6.3,
+    0.75
+   ],
+   "rotulo": [
+    6.536,
+    0.344
+   ],
+   "tipo": "crater"
+  }
+ ],
+ "zonas": [
+  [
+   2,
+   0,
+   0.38,
+   "Montes de Pizarra"
+  ],
+  [
+   3,
+   0,
+   0.6,
+   "Montes de Pizarra"
+  ],
+  [
+   4,
+   0,
+   0.55,
+   "Montes de Pizarra"
+  ],
+  [
+   5,
+   0,
+   0.49,
+   "Cráter Dormido"
+  ],
+  [
+   6,
+   0,
+   0.2,
+   "Cráter Dormido"
+  ],
+  [
+   1,
+   1,
+   0.61,
+   "Pantano de las Lentes"
+  ],
+  [
+   2,
+   1,
+   1.0,
+   "Pantano de las Lentes"
+  ],
+  [
+   3,
+   1,
+   1.0,
+   "Montes de Pizarra"
+  ],
+  [
+   4,
+   1,
+   1.0,
+   "Lago Espejo"
+  ],
+  [
+   5,
+   1,
+   1.0,
+   "Aldea de los Zorros"
+  ],
+  [
+   6,
+   1,
+   0.9,
+   "Cráter Dormido"
+  ],
+  [
+   0,
+   2,
+   0.15,
+   "Selva Tinta"
+  ],
+  [
+   1,
+   2,
+   1.0,
+   "Selva Tinta"
+  ],
+  [
+   2,
+   2,
+   1.0,
+   "Pantano de las Lentes"
+  ],
+  [
+   3,
+   2,
+   1.0,
+   "Bosque del Sendero"
+  ],
+  [
+   4,
+   2,
+   1.0,
+   "Lago Espejo"
+  ],
+  [
+   5,
+   2,
+   1.0,
+   "Aldea de los Zorros"
+  ],
+  [
+   6,
+   2,
+   1.0,
+   "Acantilados de Sal"
+  ],
+  [
+   7,
+   2,
+   0.16,
+   "Acantilados de Sal"
+  ],
+  [
+   1,
+   3,
+   0.92,
+   "Selva Tinta"
+  ],
+  [
+   2,
+   3,
+   1.0,
+   "Bosque del Sendero"
+  ],
+  [
+   3,
+   3,
+   1.0,
+   "Bosque del Sendero"
+  ],
+  [
+   4,
+   3,
+   1.0,
+   "Bosque del Sendero"
+  ],
+  [
+   5,
+   3,
+   1.0,
+   "Acantilados de Sal"
+  ],
+  [
+   6,
+   3,
+   0.74,
+   "Acantilados de Sal"
+  ],
+  [
+   2,
+   4,
+   0.46,
+   "Playa del Naufragio"
+  ],
+  [
+   3,
+   4,
+   0.71,
+   "Playa del Naufragio"
+  ],
+  [
+   4,
+   4,
+   0.54,
+   "Playa del Naufragio"
+  ],
+  [
+   5,
+   4,
+   0.21,
+   "Acantilados de Sal"
+  ]
+ ]
+}

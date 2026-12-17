@@ -1,0 +1,1432 @@
+{
+ "_leeme": "Todo lo que se dice en el juego. pensamientos: salen abajo sin detener el juego, [cara, texto] o [cara, texto, quien]. charlas: detienen el juego; cada linea es [quien, cara, texto]. {opciones: [[texto, charla siguiente o vacio]]} muestra respuestas. lugar_<id> sale solo la primera vez que Malva llega a un lugar, y lugar_<id>_2 es la respuesta. {haz: nombre} avisa a scripts/historia.gd y scripts/aldea.gd. <palabra> marca una palabra del idioma de los zorros: se ve como garabato hasta que Malva la aprende (ver palabras).",
+ "personajes": {
+  "malva": {
+   "nombre": "Malva",
+   "voz": "malva",
+   "tono": 1.1
+  },
+  "lentejo": {
+   "nombre": "Lentejo",
+   "voz": "lentejo",
+   "tono": 1.0
+  },
+  "caracol": {
+   "nombre": "Un caracol con lentes",
+   "voz": "lentejo",
+   "tono": 1.0,
+   "retrato": "lentejo"
+  },
+  "explorador": {
+   "nombre": "Tilo, el explorador",
+   "voz": "zorro",
+   "tono": 1.12,
+   "nota": "Explorador. Corre primero y pregunta después."
+  },
+  "vigia": {
+   "nombre": "Cardo, el vigía",
+   "voz": "zorro",
+   "tono": 0.8,
+   "nota": "Cuida el paso. Su pelaje pincha menos que su mirada."
+  },
+  "lider": {
+   "nombre": "Abuela Salvia",
+   "voz": "zorro",
+   "tono": 0.88,
+   "nota": "La líder. Contesta con otra pregunta."
+  },
+  "comerciante": {
+   "nombre": "Comino",
+   "voz": "zorro",
+   "tono": 1.06,
+   "nota": "Cambia de todo. Nunca dice de dónde lo saca."
+  },
+  "rastreador": {
+   "nombre": "Enebro",
+   "voz": "zorro",
+   "tono": 0.92,
+   "nota": "Rastreador. Lee huellas de hace una semana."
+  },
+  "vecina": {
+   "nombre": "Menta",
+   "voz": "zorro",
+   "tono": 1.22,
+   "nota": "Vecina. Cultiva bayas y opiniones."
+  },
+  "vecino": {
+   "nombre": "Laurel",
+   "voz": "zorro",
+   "tono": 0.96,
+   "nota": "Vecino. Techa las casas con paja nueva cada luna."
+  },
+  "cria": {
+   "nombre": "Anís",
+   "voz": "zorro",
+   "tono": 1.5,
+   "nota": "La cría. Quiere saber si yo también tengo cola."
+  },
+  "eco": {
+   "nombre": "La niebla",
+   "voz": "malva",
+   "tono": 0.62,
+   "retrato": "malva"
+  }
+ },
+ "palabras": {
+  "saludo": {
+   "significa": "hola",
+   "suena": "yip-ra"
+  },
+  "amigo": {
+   "significa": "amigo",
+   "suena": "oru"
+  },
+  "comida": {
+   "significa": "comida",
+   "suena": "ñam-ka"
+  },
+  "peligro": {
+   "significa": "peligro",
+   "suena": "grrek"
+  },
+  "gracias": {
+   "significa": "gracias",
+   "suena": "mirra"
+  },
+  "casa": {
+   "significa": "casa",
+   "suena": "tavú"
+  }
+ },
+ "pensamientos": {
+  "despierta_1": [
+   "susto",
+   "¿Dónde estoy?"
+  ],
+  "despierta_2": [
+   "duda",
+   "Estaba en el barco. Hubo una tormenta, y después… una luz."
+  ],
+  "despierta_3": [
+   "duda",
+   "Bien. Respira. Primero los hechos: estoy viva, mojada y en una playa."
+  ],
+  "corre": [
+   "duda",
+   "Las piernas responden. Puedo correr."
+  ],
+  "maleta_cerca": [
+   "susto",
+   "¡Mi maleta! O lo que queda de ella."
+  ],
+  "libreta": [
+   "sonrisa",
+   "Mi libreta. Seca. Es la mejor noticia del día."
+  ],
+  "junta": [
+   "duda",
+   "Voy a necesitar ramas, piedras, fibra y un trozo de vela."
+  ],
+  "junta_lista": [
+   "sonrisa",
+   "Con esto me alcanza para empezar."
+  ],
+  "agua_1": [
+   "duda",
+   "Tengo la garganta seca. Las plantas verdes crecen donde hay agua."
+  ],
+  "agua_2": [
+   "sonrisa",
+   "Agua dulce. Y bayas. Un pájaro las come: buena señal."
+  ],
+  "agua_3": [
+   "sonrisa",
+   "Mucho mejor. Ahora, a comer algo. Esas bayas servirán."
+  ],
+  "flores_1": [
+   "duda",
+   "Esas flores… ¿se encendieron cuando hablé?"
+  ],
+  "flores_2": [
+   "susto",
+   "¿Hola?"
+  ],
+  "flores_3": [
+   "duda",
+   "Debe ser la humedad del aliento. Debe ser."
+  ],
+  "flores_4": [
+   "enojo",
+   "Lo anoto con un signo de pregunta. Odio los signos de pregunta."
+  ],
+  "fogata_1": [
+   "duda",
+   "Este claro está alto y seco. Aquí no llega la marea."
+  ],
+  "obra_fogata_1": [
+   "duda",
+   "Nadie más ha pisado este claro. Fuera hojas: no quiero quemar la única isla que tengo."
+  ],
+  "obra_fogata_2": [
+   "sonrisa",
+   "Piedras en círculo. Lo leí en un libro. El libro no tenía viento."
+  ],
+  "obra_fogata_3": [
+   "duda",
+   "Ahora, fuego. Nadie a quien pedirle fósforos. A frotar, entonces."
+  ],
+  "obra_refugio_1": [
+   "duda",
+   "Dos palos. Uno está más torcido que el otro. No digo cuál."
+  ],
+  "obra_refugio_2": [
+   "enojo",
+   "Un nudo. Nunca nadie me enseñó nudos. Se nota."
+  ],
+  "obra_refugio_3": [
+   "sonrisa",
+   "La vela se quedó sin barco. Ahora tiene trabajo de techo."
+  ],
+  "fogata_2": [
+   "sonrisa",
+   "Fuego. La química nunca me falla."
+  ],
+  "refugio_2": [
+   "sonrisa",
+   "Torcido, pero es mío."
+  ],
+  "noche_1": [
+   "duda",
+   "Se va la luz. Mejor quedarme junto al fuego."
+  ],
+  "noche_2": [
+   "duda",
+   "Día uno. Nadie contesta. El mar no tiene olas donde brillaba la luz."
+  ],
+  "noche_3": [
+   "sonrisa",
+   "Mañana voy a entender todo esto. Seguro."
+  ],
+  "meses_1": [
+   "sonrisa",
+   "La mesa quedó firme. Ahora necesito algo que corte."
+  ],
+  "cuchillo": [
+   "sonrisa",
+   "Filo decente. Ya puedo explorar el bosque del norte."
+  ],
+  "lluvia_ruina": [
+   "duda",
+   "Empezó a llover. ¿Eso que se mueve sobre la estela es un caracol?"
+  ],
+  "sed_poca": [
+   "duda",
+   "Tengo sed. La poza está al lado del bosque."
+  ],
+  "sed_cero": [
+   "enojo",
+   "Así no puedo ni caminar derecho. Necesito agua."
+  ],
+  "hambre_poca": [
+   "duda",
+   "Me suenan las tripas. Unas bayas vendrían bien."
+  ],
+  "hambre_cero": [
+   "enojo",
+   "Sin comer me canso al doble. Es un hecho."
+  ],
+  "fuego_apagado": [
+   "enojo",
+   "La lluvia apagó el fuego. Necesito una rama seca."
+  ],
+  "clima_lluvia": [
+   "duda",
+   "Lluvia hacia abajo, por lo menos. Aquí no lo doy por hecho."
+  ],
+  "clima_niebla": [
+   "duda",
+   "Niebla. Puedo ver hasta… ahí."
+  ],
+  "clima_viento": [
+   "sonrisa",
+   "Viento del mar. Huele a sal y a tormenta vieja."
+  ],
+  "noche_fuera": [
+   "susto",
+   "Oscurece. Cerca del fuego o de las plantas que brillan se ve mejor."
+  ],
+  "coco": [
+   "sonrisa",
+   "Cayó un coco. Reproducible: empujar, esperar, apartarse."
+  ],
+  "lugar_naufragio": [
+   "duda",
+   "Esto era el barco. No hay nadie más."
+  ],
+  "lugar_flores_voz": [
+   "susto",
+   "Un prado entero. Todas se encienden a la vez si hablo."
+  ],
+  "lugar_claro_zorro": [
+   "susto",
+   "Un zorro. De pie. Con capa. No voy a anotar eso todavía."
+  ],
+  "lugar_ruina_lentejo": [
+   "duda",
+   "Una estela tallada. Alguien vivió aquí, hace mucho."
+  ],
+  "lentejo_lee": [
+   "sonrisa",
+   "Si me quedo quieta, Lentejo marca lo que hay cerca."
+  ],
+  "lentejo_empanado": [
+   "duda",
+   "Se le empañaron los lentes. Con lluvia ve la mitad."
+  ],
+  "lugar_rio": [
+   "contento",
+   "Huelo musgo. Mucho musgo. Y ronca.",
+   "lentejo"
+  ],
+  "lugar_puente_jabali": [
+   "susto",
+   "¿Esa loma… respira?"
+  ],
+  "jabali_paso": [
+   "sonrisa",
+   "Se movió por tres bayas. La diplomacia es barata."
+  ],
+  "jabali_mimo": [
+   "sonrisa",
+   "El musgo está tibio. Creo que le gusta."
+  ],
+  "lugar_lago": [
+   "susto",
+   "Hay torres dentro del lago. Nadie construye torres dentro de un lago."
+  ],
+  "lugar_sal": [
+   "contento",
+   "Sal. No me acerques, por favor. Soy un caracol.",
+   "lentejo"
+  ],
+  "lugar_vigia": [
+   "duda",
+   "Un cerco y una torre. Alguien cuida este paso."
+  ],
+  "lugar_aldea_zorros": [
+   "susto",
+   "Casas. Faroles. Un pozo. Esto no es una madriguera: es un pueblo."
+  ],
+  "niebla_vuelve": [
+   "susto",
+   "Entré derecho y salí por donde entré. Sin una luz no voy a cruzar."
+  ],
+  "paso_pantano": [
+   "duda",
+   "Esta niebla no deja ver ni mis pies. Un farol ayudaría."
+  ],
+  "abre_pantano": [
+   "sonrisa",
+   "La niebla se aparta del farol. Como si le molestara."
+  ],
+  "paso_selva": [
+   "duda",
+   "Espinos. Crecen hacia lo oscuro: necesito algo que corte y algo que alumbre."
+  ],
+  "abre_selva": [
+   "sonrisa",
+   "Listo. Ahora pincha menos y mancha más."
+  ],
+  "paso_montes": [
+   "duda",
+   "Un derrumbe. Las piedras de arriba se pueden picar."
+  ],
+  "abre_montes": [
+   "sonrisa",
+   "Cabe una persona. Cabe una persona con dolor de brazos."
+  ],
+  "paso_sal": [
+   "duda",
+   "El suelo corta como vidrio. Descalza no paso: necesito suelas."
+  ],
+  "abre_sal": [
+   "sonrisa",
+   "Las suelas aguantan. Suena a pisar azúcar."
+  ],
+  "paso_crater": [
+   "susto",
+   "Es el círculo de la primera ruina, del tamaño de una casa. Quiero leerlo con una lupa."
+  ],
+  "abre_crater": [
+   "susto",
+   "Se abrió. Y adentro está tibio."
+  ],
+  "circulo_1": [
+   "duda",
+   "Un anillo, ocho rayas y un punto. Lo copio en la libreta."
+  ],
+  "circulo_2": [
+   "duda",
+   "Es el mismo círculo, pero girado. Son instrucciones, no un adorno."
+  ],
+  "circulo_3": [
+   "sonrisa",
+   "Con este son tres. Juntos dicen cómo abrir una puerta."
+  ],
+  "maquina_1": [
+   "susto",
+   "¡Está bajando el agua del lago!"
+  ],
+  "maquina_2": [
+   "contento",
+   "Veo piedras en fila bajo el agua. Son caminos hacia la ciudad.",
+   "lentejo"
+  ],
+  "lugar_sapo_vidriero": [
+   "susto",
+   "Ese sapo sopla vidrio. Vidrio de verdad."
+  ],
+  "lugar_sapo_vidriero_2": [
+   "contento",
+   "Buen pulso. Mis lentes no son tan redondos.",
+   "lentejo"
+  ],
+  "mira_sapo": [
+   "sonrisa",
+   "Cada burbuja tarda lo mismo. Es un artesano."
+  ],
+  "lugar_cristal_rio": [
+   "sonrisa",
+   "Cristal de río. Con el pico puedo sacar un trozo."
+  ],
+  "lugar_cristal_rio_2": [
+   "contento",
+   "Con uno así me harías lentes nuevos. Lo digo sin presionar.",
+   "lentejo"
+  ],
+  "lugar_niebla_eco": [
+   "duda",
+   "¿Hola?"
+  ],
+  "lugar_niebla_eco_2": [
+   "contento",
+   "Esa no fui yo.",
+   "lentejo"
+  ],
+  "eco_1": [
+   "duda",
+   "Me llamo Malva."
+  ],
+  "eco_2": [
+   "duda",
+   "¿Hay alguien más en esta isla?"
+  ],
+  "eco_3": [
+   "sonrisa",
+   "La botánica tiene la razón."
+  ],
+  "lugar_garza_anil": [
+   "susto",
+   "Una garza de añil. Sus plumas destiñen, igual que mi pelo."
+  ],
+  "lugar_garza_anil_2": [
+   "contento",
+   "No te acerques al nido. No le gusta, y pica.",
+   "lentejo"
+  ],
+  "mira_garza": [
+   "duda",
+   "Nos miramos. Ella también está tomando notas, creo."
+  ],
+  "nido": [
+   "sonrisa",
+   "Tres huevos azules, todavía tibios. No los toco."
+  ],
+  "lugar_lluvia_reves": [
+   "susto",
+   "Aquí llueve hacia arriba."
+  ],
+  "lugar_lluvia_reves_2": [
+   "contento",
+   "Por fin una lluvia que no me cae encima.",
+   "lentejo"
+  ],
+  "lluvia_toca": [
+   "duda",
+   "Se me mojó la palma y quedó seco el dorso. Lo anoto y no lo explico."
+  ],
+  "lugar_templo_tinta": [
+   "duda",
+   "Un templo. La tinta chorrea por las paredes y no se seca."
+  ],
+  "lugar_templo_tinta_2": [
+   "contento",
+   "Los dibujos tienen siglos. La tinta, unos minutos.",
+   "lentejo"
+  ],
+  "mural_1": [
+   "duda",
+   "Primero, un barco. Llegaron por mar, como yo."
+  ],
+  "mural_2": [
+   "duda",
+   "Después, gente que levanta los brazos hacia una luz en el cielo."
+  ],
+  "mural_3": [
+   "susto",
+   "Yo vi esa luz. La noche del naufragio."
+  ],
+  "lugar_pantera_tinta": [
+   "susto",
+   "Esa mancha acaba de parpadear."
+  ],
+  "lugar_pantera_tinta_2": [
+   "contento",
+   "Camina despacio. Si corres, ella también.",
+   "lentejo"
+  ],
+  "mira_pantera": [
+   "duda",
+   "No tiene bordes. Es como si todavía la estuvieran dibujando."
+  ],
+  "lugar_carnero_laja": [
+   "susto",
+   "La ladera tiene cuernos."
+  ],
+  "lugar_carnero_laja_2": [
+   "contento",
+   "Es un carnero. Déjale el camino, es más terco que las piedras.",
+   "lentejo"
+  ],
+  "mira_carnero": [
+   "duda",
+   "Pizarra entera, hasta los cuernos. ¿Qué comerá?"
+  ],
+  "lugar_mina_tejones": [
+   "duda",
+   "Una mina. Hay luz adentro, y alguien golpea piedra."
+  ],
+  "lugar_mina_tejones_2": [
+   "contento",
+   "Tejones. Trabajan mucho y hablan poco.",
+   "lentejo"
+  ],
+  "mina_llama": [
+   "duda",
+   "¿Hola? … Los golpes pararon. Y siguieron. Volveré más tarde."
+  ],
+  "lugar_maquina": [
+   "susto",
+   "Engranajes más altos que yo. No los hizo ningún zorro."
+  ],
+  "lugar_maquina_2": [
+   "contento",
+   "Tiene tres huecos del tamaño de una gota de luz.",
+   "lentejo"
+  ],
+  "lugar_ciudad_antigua": [
+   "susto",
+   "Calles. Ventanas. Un reloj. Vivía mucha gente aquí."
+  ],
+  "lugar_ciudad_antigua_2": [
+   "contento",
+   "Las ventanas se encienden solas de noche. Nadie las apagó al irse.",
+   "lentejo"
+  ],
+  "reloj": [
+   "duda",
+   "No marca horas: marca ocho rayas, como los círculos. Y está parado."
+  ],
+  "lugar_centinela": [
+   "susto",
+   "Una estatua. No: una estatua que me está mirando."
+  ],
+  "lugar_centinela_2": [
+   "contento",
+   "Sigue de guardia. Nadie le avisó que la ciudad está vacía.",
+   "lentejo"
+  ],
+  "mira_centinela": [
+   "duda",
+   "Lleva el mismo círculo en el pecho. Se agacha cuando me acerco."
+  ],
+  "lugar_cangrejo_sal": [
+   "susto",
+   "¡La roca tiene pinzas!"
+  ],
+  "lugar_cangrejo_sal_2": [
+   "contento",
+   "Respeto a quien lleva su casa encima.",
+   "lentejo"
+  ],
+  "mira_cangrejo": [
+   "sonrisa",
+   "Si me acerco mucho, vuelve a ser una roca. Buen truco."
+  ],
+  "lugar_archivo_buhos": [
+   "duda",
+   "Una torre con cara de búho. Con muchísima cara de búho."
+  ],
+  "lugar_archivo_buhos_2": [
+   "contento",
+   "El Archivo. Guardan todo lo que se escribió en la isla.",
+   "lentejo"
+  ],
+  "archivo_dia": [
+   "enojo",
+   "Cerrado. Un cartel dice: «Abrimos de noche. No insista»."
+  ],
+  "archivo_noche": [
+   "sonrisa",
+   "¡Está abierto! Huele a papel y a plumas."
+  ],
+  "ficha_1": [
+   "duda",
+   "Ficha 12: «La ciudad se llenó de agua en una sola noche»."
+  ],
+  "ficha_2": [
+   "duda",
+   "Ficha 48: «Bajo el cráter late algo. No despertar sin motivo»."
+  ],
+  "ficha_3": [
+   "duda",
+   "Ficha 103: «Los círculos se leen en orden: bosque, selva, lago»."
+  ],
+  "ficha_4": [
+   "susto",
+   "Ficha 200: «Cada cien años, una luz trae un barco». La fecha es de este año."
+  ],
+  "lugar_salinas": [
+   "contento",
+   "Hasta aquí llego. Avísame cuando se acabe la sal.",
+   "lentejo"
+  ],
+  "lugar_salinas_2": [
+   "duda",
+   "Se metió en su concha. Me toca mirar sola."
+  ],
+  "salinas_mira": [
+   "duda",
+   "Montones parejos y una pala. Alguien trabajó aquí no hace tanto."
+  ],
+  "lugar_puerta_crater": [
+   "susto",
+   "Una puerta en medio del cráter. Sin paredes: solo la puerta."
+  ],
+  "lugar_corazon_dormido": [
+   "susto",
+   "Late. Está dormido, y late."
+  ],
+  "lugar_corazon_dormido_2": [
+   "contento",
+   "Baja la voz. Por favor, baja la voz.",
+   "lentejo"
+  ],
+  "mira_corazon": [
+   "duda",
+   "Con una parte de esta energía podría encender una baliza. Pero no hoy."
+  ]
+ },
+ "charlas": {
+  "maleta": [
+   [
+    "malva",
+    "susto",
+    "Rota por la mitad. La ropa, perdida. Los papeles de la charla, sopa."
+   ],
+   [
+    "malva",
+    "sonrisa",
+    "Pero el bolso está. Y la libreta está seca."
+   ],
+   [
+    "malva",
+    "duda",
+    "Muy bien. Si nadie sabe que estoy aquí, voy a tener que anotarlo todo yo."
+   ],
+   {
+    "haz": "da_libreta"
+   }
+  ],
+  "saltar_tutorial": [
+   [
+    "malva",
+    "duda",
+    "¿Me salto estos primeros pasos?"
+   ],
+   {
+    "opciones": [
+     [
+      "Sí, ya sé jugar",
+      "saltar_si"
+     ],
+     [
+      "No, sigo aquí",
+      ""
+     ]
+    ]
+   }
+  ],
+  "saltar_si": [
+   {
+    "haz": "saltar"
+   }
+  ],
+  "lentejo": [
+   [
+    "malva",
+    "susto",
+    "Un caracol. Con lentes. Leyendo."
+   ],
+   [
+    "caracol",
+    "",
+    "Brrblb. Tapas la luz."
+   ],
+   [
+    "malva",
+    "susto",
+    "¿Hablaste?"
+   ],
+   [
+    "caracol",
+    "",
+    "Murmuro. Hablar es para los apurados."
+   ],
+   {
+    "opciones": [
+     [
+      "Los caracoles no hablan",
+      "lentejo_ciencia"
+     ],
+     [
+      "¿Qué estás leyendo?",
+      "lentejo_lee"
+     ]
+    ]
+   }
+  ],
+  "lentejo_ciencia": [
+   [
+    "malva",
+    "enojo",
+    "Los caracoles no hablan. No tienen cuerdas vocales."
+   ],
+   [
+    "lentejo",
+    "",
+    "Y tú no tienes concha, y aquí estás, bajo la lluvia."
+   ],
+   {
+    "sigue": "lentejo_sube"
+   }
+  ],
+  "lentejo_lee": [
+   [
+    "malva",
+    "duda",
+    "¿Puedes leer esos círculos?"
+   ],
+   [
+    "lentejo",
+    "",
+    "De cerca, sí. De lejos no distingo una montaña de un sombrero."
+   ],
+   [
+    "lentejo",
+    "",
+    "Dicen «aquí escuchamos». No dicen a quién."
+   ],
+   {
+    "sigue": "lentejo_sube"
+   }
+  ],
+  "lentejo_sube": [
+   [
+    "lentejo",
+    "",
+    "Me gusta la lluvia. A mis lentes, no. Se empañan y pierdo el renglón."
+   ],
+   [
+    "malva",
+    "sonrisa",
+    "Ven. En mi hombro está más seco."
+   ],
+   {
+    "haz": "sube_lentejo"
+   },
+   [
+    "lentejo",
+    "",
+    "Hum. Vista alta. Huele a tinta. Servirá."
+   ],
+   [
+    "malva",
+    "sonrisa",
+    "¿Tienes nombre?"
+   ],
+   [
+    "lentejo",
+    "",
+    "Lentejo. Por lento, por lentes y porque alguien tenía hambre."
+   ],
+   [
+    "lentejo",
+    "",
+    "Si te quedas quieta, te marco lo que hay cerca. Solo cerca."
+   ],
+   [
+    "malva",
+    "duda",
+    "Vi un zorro con capa. Caminaba en dos patas."
+   ],
+   [
+    "lentejo",
+    "",
+    "Los zorros. Desconfían de todo. Pero si saludas bien, escuchan."
+   ],
+   [
+    "lentejo",
+    "",
+    "Repite conmigo: <saludo>. Quiere decir hola."
+   ],
+   {
+    "haz": "aprende_saludo"
+   },
+   [
+    "malva",
+    "sonrisa",
+    "Yip-ra. Lo anoto."
+   ],
+   [
+    "lentejo",
+    "",
+    "Su aldea queda al otro lado del río. Hay un puente. Y sobre el puente, un problema."
+   ]
+  ],
+  "lentejo_otra": [
+   [
+    "lentejo",
+    "contento",
+    "Sigo aquí. No me he ido a ninguna parte. Es mi especialidad."
+   ]
+  ],
+  "jabali": [
+   [
+    "malva",
+    "susto",
+    "No es una loma. Es un jabalí del tamaño de una carreta."
+   ],
+   [
+    "lentejo",
+    "",
+    "Con helechos en el lomo. Y hongos. Es un jardín que ronca."
+   ],
+   [
+    "malva",
+    "duda",
+    "Ocupa todo el puente. No pienso empujarlo."
+   ],
+   [
+    "lentejo",
+    "",
+    "Nadie pelea con un jardín. Pero a un jardín con hambre se le puede invitar."
+   ],
+   [
+    "lentejo",
+    "",
+    "Las bayas huelen fuerte. Un rastro, desde su hocico hasta el pasto. Yo lo haría así. Más lento."
+   ]
+  ],
+  "jabali_otra": [
+   [
+    "malva",
+    "duda",
+    "Sigue dormido. Tiene un helecho creciéndole en la oreja."
+   ],
+   [
+    "lentejo",
+    "",
+    "Bayas. Tres montoncitos, hacia la orilla. Y paciencia."
+   ]
+  ],
+  "explorador_puente": [
+   [
+    "explorador",
+    "habla",
+    "¡<peligro>! ¡<peligro>!"
+   ],
+   [
+    "malva",
+    "duda",
+    "Es el zorro de la capa. Si grito, se va otra vez."
+   ],
+   {
+    "opciones": [
+     [
+      "Yip-ra",
+      "explorador_saluda"
+     ],
+     [
+      "¡Espera!",
+      "explorador_espera"
+     ]
+    ]
+   }
+  ],
+  "explorador_espera": [
+   [
+    "explorador",
+    "habla",
+    "¡Grrek!"
+   ],
+   [
+    "lentejo",
+    "",
+    "Así no. Lo que te enseñé. Despacio."
+   ],
+   [
+    "malva",
+    "duda",
+    "Yip-ra."
+   ],
+   {
+    "sigue": "explorador_saluda"
+   }
+  ],
+  "explorador_saluda": [
+   [
+    "explorador",
+    "habla",
+    "¿<saludo>? ¿Tú hablas? ¡Las sin cola no hablan!"
+   ],
+   [
+    "malva",
+    "sonrisa",
+    "Una palabra. Por ahora."
+   ],
+   [
+    "explorador",
+    "habla",
+    "Yo hablo un poco de la tuya. La aprendí de los papeles que trae el mar."
+   ],
+   [
+    "explorador",
+    "habla",
+    "Soy Tilo. Quiero volver a casa, pero don Musgo se durmió en el puente."
+   ],
+   [
+    "explorador",
+    "habla",
+    "Despierta solo por <comida>. Bayas. Mira, aquí crecen."
+   ],
+   [
+    "malva",
+    "duda",
+    "<comida>… ¿comida?"
+   ],
+   {
+    "haz": "aprende_comida"
+   },
+   [
+    "explorador",
+    "habla",
+    "¡Eso! Deja tres montoncitos hasta el pasto. Yo miro de lejos. Muy de lejos."
+   ]
+  ],
+  "explorador_bayas": [
+   [
+    "explorador",
+    "habla",
+    "Tres montoncitos, desde el hocico hasta el pasto. ¡Y sin ruido!"
+   ]
+  ],
+  "explorador_camino": [
+   [
+    "explorador",
+    "habla",
+    "Por aquí. Rodeamos el lago y llegamos al puesto de Cardo."
+   ],
+   [
+    "malva",
+    "duda",
+    "¿Qué son esas torres en el agua?"
+   ],
+   [
+    "explorador",
+    "habla",
+    "La Ciudad Antigua. Nadie va. Los que fueron escucharon su propio nombre."
+   ],
+   [
+    "malva",
+    "enojo",
+    "Eso se llama eco."
+   ],
+   [
+    "explorador",
+    "habla",
+    "El eco repite lo que dices. Eso dice lo que callas."
+   ]
+  ],
+  "explorador_aldea": [
+   [
+    "explorador",
+    "habla",
+    "¡Llegaste! Ya le conté a todos que hablas. No me creyó nadie."
+   ],
+   [
+    "explorador",
+    "habla",
+    "Ahora eres <amigo>. Amigo se dice oru."
+   ],
+   {
+    "haz": "aprende_amigo"
+   },
+   [
+    "malva",
+    "sonrisa",
+    "Oru. Lo anoto con buena letra."
+   ]
+  ],
+  "vigia": [
+   [
+    "vigia",
+    "habla",
+    "¡<peligro>! ¿Quién pisa la <casa> de los zorros?"
+   ],
+   [
+    "explorador",
+    "habla",
+    "¡Cardo, es la que te dije! ¡La que habla!"
+   ],
+   [
+    "vigia",
+    "habla",
+    "Los que hablan no son problema. Los que no saludan, sí."
+   ],
+   {
+    "opciones": [
+     [
+      "Yip-ra",
+      "vigia_bien"
+     ],
+     [
+      "Vengo en son de paz",
+      "vigia_mal"
+     ],
+     [
+      "Soy botánica",
+      "vigia_mal_2"
+     ]
+    ]
+   }
+  ],
+  "vigia_mal": [
+   [
+    "vigia",
+    "habla",
+    "Eso dicen todos los que traen botas. Otra vez."
+   ],
+   {
+    "opciones": [
+     [
+      "Yip-ra",
+      "vigia_bien"
+     ],
+     [
+      "Son botas viejas",
+      "vigia_mal_2"
+     ]
+    ]
+   }
+  ],
+  "vigia_mal_2": [
+   [
+    "lentejo",
+    "",
+    "Psst. La palabra. La que sabes."
+   ],
+   [
+    "vigia",
+    "habla",
+    "Te escucho."
+   ],
+   {
+    "opciones": [
+     [
+      "Yip-ra",
+      "vigia_bien"
+     ],
+     [
+      "Buenos días",
+      "vigia_mal"
+     ]
+    ]
+   }
+  ],
+  "vigia_bien": [
+   [
+    "vigia",
+    "habla",
+    "… <saludo>."
+   ],
+   [
+    "vigia",
+    "habla",
+    "Mala pronunciación. Buena intención. Pasa."
+   ],
+   [
+    "malva",
+    "duda",
+    "¿Y grrek? Lo repiten mucho."
+   ],
+   [
+    "vigia",
+    "habla",
+    "Peligro. Si lo oyes, corre. Si lo oyes dos veces, ya es tarde."
+   ],
+   {
+    "haz": "aprende_peligro"
+   },
+   [
+    "vigia",
+    "habla",
+    "La aldea está al norte. Habla primero con Abuela Salvia. Después, con quien ella diga."
+   ],
+   {
+    "haz": "pasa_vigia"
+   }
+  ],
+  "vigia_otra": [
+   [
+    "vigia",
+    "habla",
+    "Nada en el camino. Nada en el lago. Así me gusta."
+   ],
+   [
+    "malva",
+    "sonrisa",
+    "Yip-ra, Cardo."
+   ],
+   [
+    "vigia",
+    "habla",
+    "Yip-RÁ. Con más nariz."
+   ]
+  ],
+  "desconfia": [
+   [
+    "vecina",
+    "habla",
+    "<casa>… <peligro>…"
+   ],
+   [
+    "malva",
+    "duda",
+    "No me quita los ojos de encima. Mejor hablo primero con la líder."
+   ]
+  ],
+  "lider": [
+   [
+    "lider",
+    "habla",
+    "<saludo>, sin cola. Hueles a mar y a tinta."
+   ],
+   [
+    "malva",
+    "duda",
+    "Me llamo Malva. Llegué en un barco. Busco cómo volver."
+   ],
+   [
+    "lider",
+    "habla",
+    "Todos los que trae la luz morada buscan cómo volver. ¿Y qué dejan mientras buscan?"
+   ],
+   [
+    "malva",
+    "susto",
+    "¿Trae a otros? ¿Vio la luz?"
+   ],
+   [
+    "lider",
+    "habla",
+    "Primero el agua. La cuerda del pozo se cortó y el balde está seco."
+   ],
+   [
+    "lider",
+    "habla",
+    "Fibra trenzada y resina de los árboles rojos. Ayuda, y hablamos."
+   ],
+   {
+    "haz": "encargo"
+   },
+   [
+    "malva",
+    "sonrisa",
+    "Cuatro fibras y dos resinas. Eso sí sé hacerlo."
+   ]
+  ],
+  "lider_espera": [
+   [
+    "lider",
+    "habla",
+    "Cuatro fibras de la pradera. Dos resinas de los árboles rojos. El pozo no tiene apuro; nosotros, sí."
+   ]
+  ],
+  "lider_entrega": [
+   [
+    "malva",
+    "sonrisa",
+    "Trencé la cuerda. Con resina aguanta el doble."
+   ],
+   {
+    "haz": "entrega"
+   },
+   [
+    "lider",
+    "habla",
+    "Baja… llena… sube. <gracias>, Malva."
+   ],
+   [
+    "lider",
+    "habla",
+    "Mirra quiere decir gracias. No la usamos con cualquiera."
+   ],
+   {
+    "haz": "aprende_gracias"
+   },
+   [
+    "malva",
+    "sonrisa",
+    "Mirra, Abuela Salvia."
+   ],
+   [
+    "lider",
+    "habla",
+    "La luz morada viene de donde duerme el corazón de la isla. Cada vez que sueña, el mar trae a alguien."
+   ],
+   [
+    "malva",
+    "enojo",
+    "Las islas no tienen corazón. Ni sueñan."
+   ],
+   [
+    "lider",
+    "habla",
+    "Anótalo con uno de tus signos rojos. Mientras tanto, esta aldea te abre sus puertas."
+   ],
+   {
+    "haz": "abre_aldea"
+   }
+  ],
+  "lider_amiga": [
+   [
+    "lider",
+    "habla",
+    "El agua está dulce otra vez. Bebe cuando quieras."
+   ],
+   [
+    "lider",
+    "habla",
+    "Para ir más lejos te hará falta saber más palabras. Enebro conoce los caminos; pregúntale."
+   ]
+  ],
+  "comerciante": [
+   [
+    "comerciante",
+    "habla",
+    "¡Yip-ra, yip-ra! Comino, para servirte. Cambio de todo menos de opinión."
+   ],
+   [
+    "malva",
+    "duda",
+    "No tengo monedas."
+   ],
+   [
+    "comerciante",
+    "habla",
+    "¿Moneditas? ¿Y eso se come? Aquí una cosa por otra. Cada día traigo algo distinto."
+   ],
+   {
+    "sigue": "trueque"
+   }
+  ],
+  "trueque": [
+   [
+    "comerciante",
+    "habla",
+    "¿Qué cambiamos hoy?"
+   ]
+  ],
+  "trueque_0": [
+   {
+    "haz": "trueque_0"
+   }
+  ],
+  "trueque_1": [
+   {
+    "haz": "trueque_1"
+   }
+  ],
+  "trueque_2": [
+   {
+    "haz": "trueque_2"
+   }
+  ],
+  "trueque_listo": [
+   [
+    "comerciante",
+    "habla",
+    "¡Trato! Las dos partes contentas. Qué raro es eso."
+   ],
+   {
+    "sigue": "trueque"
+   }
+  ],
+  "trueque_falta": [
+   [
+    "comerciante",
+    "habla",
+    "Mmm. Cuento con los dedos y me falta. A ti te falta."
+   ],
+   {
+    "sigue": "trueque"
+   }
+  ],
+  "trueque_lleno": [
+   [
+    "comerciante",
+    "habla",
+    "Ya no te cabe. Vuelve con el bolso más flaco."
+   ],
+   {
+    "sigue": "trueque"
+   }
+  ],
+  "trueque_fin": [
+   [
+    "comerciante",
+    "habla",
+    "Mañana habrá otra cosa. Siempre hay otra cosa."
+   ]
+  ],
+  "rastreador": [
+   [
+    "rastreador",
+    "habla",
+    "Pisas con el pie izquierdo hacia adentro. Te sigo desde el puente."
+   ],
+   [
+    "malva",
+    "enojo",
+    "¿Y no pensabas decir nada?"
+   ],
+   [
+    "rastreador",
+    "habla",
+    "Lo digo ahora. Trae tu mapa. Le faltan cosas."
+   ],
+   {
+    "haz": "rumores"
+   },
+   [
+    "rastreador",
+    "habla",
+    "Tejones al norte. Búhos en la sal. Y una roca blanca que no es roca."
+   ],
+   [
+    "rastreador",
+    "habla",
+    "Si te pierdes, pregunta por tavú. Quiere decir casa."
+   ],
+   {
+    "haz": "aprende_casa"
+   },
+   [
+    "malva",
+    "sonrisa",
+    "Tavú. Esa la voy a usar."
+   ]
+  ],
+  "rastreador_otra": [
+   [
+    "rastreador",
+    "habla",
+    "Esos caminos están cerrados por ahora. Monte, derrumbes, niebla. Dales tiempo."
+   ]
+  ],
+  "vecina_1": [
+   [
+    "vecina",
+    "habla",
+    "El tuyo es un pelo muy triste para ser tan morado. ¿Comes bayas?"
+   ]
+  ],
+  "vecina_2": [
+   [
+    "vecina",
+    "habla",
+    "Cuando brillan las flores del bosque, guardamos a las crías. Por las dudas."
+   ]
+  ],
+  "vecina_3": [
+   [
+    "vecina",
+    "habla",
+    "Tu caracol me corrigió una palabra. Tenía razón. Qué rabia."
+   ]
+  ],
+  "vecino_1": [
+   [
+    "vecino",
+    "habla",
+    "Paja nueva cada luna. Si llueve hacia arriba, gotea al revés."
+   ]
+  ],
+  "vecino_2": [
+   [
+    "vecino",
+    "habla",
+    "Don Musgo fue un jabalí chico. Se durmió una primavera entera y despertó con jardín."
+   ]
+  ],
+  "vecino_3": [
+   [
+    "vecino",
+    "habla",
+    "De noche se ven luces en el lago. No son faroles nuestros."
+   ]
+  ],
+  "cria_1": [
+   [
+    "cria",
+    "habla",
+    "¿Dónde dejaste tu cola? ¿Se te cayó en el mar?"
+   ],
+   [
+    "malva",
+    "sonrisa",
+    "Nunca tuve."
+   ],
+   [
+    "cria",
+    "habla",
+    "¡Pobrecita!"
+   ]
+  ],
+  "cria_2": [
+   [
+    "cria",
+    "habla",
+    "¡Grrek! Je. Te asustaste."
+   ]
+  ],
+  "cria_3": [
+   [
+    "cria",
+    "habla",
+    "Yo también tengo una libreta. Es una hoja. De árbol."
+   ]
+  ]
+ }
+}
