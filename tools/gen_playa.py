@@ -1,14 +1,14 @@
 """Dibujos de la playa, el campamento y los materiales, a tinta y acuarela.
 
-  .venv/bin/python tools/gen_playa.py
+  .venv/bin/python tools/gen_playa.py [barco maleta ...]
 
   textures/playa/<nombre>.png        piezas del escenario (cocotero_1, deriva_1, barco, carpa, fogata, mesa...)
   textures/materiales/<id>.png       un dibujo por material y por cosa fabricada (para la agenda)
 Son provisionales: si existe arte/<nombre>.png o arte/material_<id>.png, el juego usa ese.
 """
-import math, os
+import math, os, sys
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 RAIZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 K = 2                                   # se dibuja al doble
@@ -34,41 +34,67 @@ class Dibujo:
         yy, xx = np.mgrid[0:self.h, 0:self.w]
         self.xx, self.yy = xx, yy
 
-    def mascara(self, pts):
-        m = Image.new("L", (self.w, self.h), 0)
-        ImageDraw.Draw(m).polygon([(x * K, y * K) for x, y in pts], fill=255)
+    def zona(self, p, margen):
+        """recuadro (en pixeles de trabajo) que ocupa un trazo: solo se repinta eso"""
+        x0, y0 = np.floor(p.min(0) - margen).astype(int); x1, y1 = np.ceil(p.max(0) + margen).astype(int)
+        x0, y0, x1, y1 = max(x0, 0), max(y0, 0), min(x1, self.w), min(y1, self.h)
+        return (slice(y0, y1), slice(x0, x1)) if x1 > x0 and y1 > y0 else None
+
+    def _mascara(self, pts, z):
+        y, x = z[0].start, z[1].start
+        m = Image.new("L", (z[1].stop - x, z[0].stop - y), 0)
+        ImageDraw.Draw(m).polygon([(a * K - x, b * K - y) for a, b in pts], fill=255)
         return np.array(m.filter(ImageFilter.GaussianBlur(0.7)), float) / 255
 
-    def sobre(self, m, col):
-        na = m + self.a * (1 - m)
-        self.rgb = np.where(na[..., None] > 0, (col * m[..., None] + self.rgb * (self.a * (1 - m))[..., None]) / np.maximum(na, 1e-4)[..., None], 0)
-        self.a = na
+    def mascara(self, pts):
+        o = np.zeros((self.h, self.w))
+        z = self.zona(np.array(pts, float) * K, 6)
+        if z:
+            o[z] = self._mascara(pts, z)
+        return o
+
+    def sobre(self, m, col, z=None):
+        if z is None:                                    # mascara del lienzo entero: se busca donde pinta
+            f = np.flatnonzero(m.any(1)); c = np.flatnonzero(m.any(0))
+            if not len(f):
+                return
+            z = (slice(f[0], f[-1] + 1), slice(c[0], c[-1] + 1)); m = m[z]
+            if np.ndim(col) == 3:
+                col = col[z]
+        a = self.a[z]
+        na = m + a * (1 - m)
+        self.rgb[z] = np.where(na[..., None] > 0, (col * m[..., None] + self.rgb[z] * (a * (1 - m))[..., None]) / np.maximum(na, 1e-4)[..., None], 0)
+        self.a[z] = na
 
     def forma(self, pts, color, g=3.2, sombra=1.0, rayas=0.0):
         """Aguada en tres tonos (claro arriba a la izquierda, frio abajo a la derecha) con contorno a tinta."""
-        m = self.mascara(pts)
         p = np.array(pts, float) * K
-        x0, y0 = p.min(0)
-        x1, y1 = p.max(0)
-        t = ((self.xx - x0) / max(x1 - x0, 1) * 0.45 + (self.yy - y0) / max(y1 - y0, 1) * 0.55) * 0.75 + self.n1 * 0.55
-        c = np.array(color, float)
-        luz = c + (255 - c) * 0.34
-        osc = c * np.array([0.72, 0.76, 0.80])
-        paso = lambda u, v: np.clip((u - v) * 26 + 0.5, 0, 1)[..., None]
-        col = luz + (c - luz) * paso(t, 0.46)
-        col = col + (osc - col) * paso(t, 0.80) * sombra
-        col = col * (1 - 0.10 * paso(self.n2, 0.62))
-        self.sobre(m, col)
-        if rayas:
-            self.rayado(m * (np.clip((t - 0.84) * 14, 0, 1)), rayas)
+        z = self.zona(p, 6)
+        entera = np.zeros((self.h, self.w))
+        if z:
+            m = entera[z] = self._mascara(pts, z)
+            x0, y0 = p.min(0)
+            x1, y1 = p.max(0)
+            t = ((self.xx[z] - x0) / max(x1 - x0, 1) * 0.45 + (self.yy[z] - y0) / max(y1 - y0, 1) * 0.55) * 0.75 + self.n1[z] * 0.55
+            c = np.array(color, float)
+            luz = c + (255 - c) * 0.34
+            osc = c * np.array([0.72, 0.76, 0.80])
+            paso = lambda u, v: np.clip((u - v) * 26 + 0.5, 0, 1)[..., None]
+            col = luz + (c - luz) * paso(t, 0.46)
+            col = col + (osc - col) * paso(t, 0.80) * sombra
+            col = col * (1 - 0.10 * paso(self.n2[z], 0.62))
+            self.sobre(m, col, z)
+            if rayas:
+                self.rayado(m * (np.clip((t - 0.84) * 14, 0, 1)), rayas, z=z)
         if g:
             self.tinta(list(pts) + [pts[0]], g)
-        return m
+        return entera
 
-    def rayado(self, m, paso=7, ang=-0.9):
-        s = (self.xx * math.cos(ang) + self.yy * math.sin(ang)) / K + self.n1 * 5
+    def rayado(self, m, paso=7, ang=-0.9, z=None):
+        v = z or (slice(None), slice(None))
+        s = (self.xx[v] * math.cos(ang) + self.yy[v] * math.sin(ang)) / K + self.n1[v] * 5
         r = np.clip(1.6 - np.abs((s % paso) - paso / 2) * 1.6, 0, 1)
-        self.sobre(np.clip(m, 0, 1) * r * 0.85, TINTA)
+        self.sobre(np.clip(m, 0, 1) * r * 0.85, TINTA, z)
 
     def tinta(self, pts, g=3.0, color=None, temblor=0.9):
         """Linea a pluma: tiembla un poco y cambia de grosor."""
@@ -83,12 +109,15 @@ class Dibujo:
         onda = lambda amp: np.interp(np.linspace(0, 1, n), np.linspace(0, 1, k), self.rng.uniform(-amp, amp, k))
         q += np.c_[onda(temblor), onda(temblor)]
         w = g * (1 + onda(0.34)) * np.clip(np.minimum(np.arange(n), np.arange(n)[::-1]) / (K * 4) + 0.55, 0, 1)
-        im = Image.new("L", (self.w, self.h), 0)
+        z = self.zona(q * K, g * K + 6)
+        if not z:
+            return
+        im = Image.new("L", (z[1].stop - z[1].start, z[0].stop - z[0].start), 0)
         dr = ImageDraw.Draw(im)
-        for (x, y), r in zip(q * K, w * K / 2):
+        for (x, y), r in zip(q * K - (z[1].start, z[0].start), w * K / 2):
             dr.ellipse([x - r, y - r, x + r, y + r], fill=255)
         m = np.array(im.filter(ImageFilter.GaussianBlur(0.6)), float) / 255
-        self.sobre(m, TINTA if color is None else np.array(color, float))
+        self.sobre(m, TINTA if color is None else np.array(color, float), z)
 
     def halo(self, x, y, r, color, f=0.8):
         d = np.hypot(self.xx / K - x, self.yy / K - y) / r
@@ -207,35 +236,137 @@ def deriva(i):
 
 
 def barco():
-    d = Dibujo(900, 700, 7)
-    # mastil y vela rota, atras
-    palo(d, (430, 470), (520, 40), 17, 10, MADERA, 5, 4)
-    palo(d, (400, 210), (690, 130), 9, 6, MADERA, 2, 3.4)
-    vela = [(500, 168), (684, 142), (700, 260), (650, 300), (668, 372), (600, 340), (575, 415), (530, 360), (476, 392), (482, 270)]
-    d.forma(vela, LONA, 4, rayas=9)
-    for p in ([(520, 190), (530, 260), (515, 340)], [(600, 170), (612, 240), (600, 310)], [(660, 160), (668, 215)]):
-        d.tinta(p, 1.8)
-    d.tinta([(510, 80), (300, 330)], 2.2)
-    d.tinta([(520, 80), (720, 400)], 2.2)
-    # casco: interior, costillas y tablas
-    d.forma(suave([(90, 395), (250, 360), (520, 385), (700, 440), (640, 500), (360, 520), (160, 480)]), (96, 72, 58), 4)
-    for x in (230, 330, 430, 530, 615):
-        y = 372 + (x - 230) * 0.10
-        palo(d, (x, 520), (x - 16, y - 28 - (x % 3) * 9), 10, 7, MADERA2, 1, 3.2)
-    fila = [[(86, 392), (700, 462), (690, 512), (112, 452)], [(112, 452), (560, 512), (548, 560), (150, 512)], [(150, 512), (690, 560), (652, 606), (206, 572)], [(206, 572), (470, 596), (452, 640), (280, 630)]]
-    for f in fila:
-        tabla(d, f, MADERA, 3, 4, 9)
-    d.forma([(556, 505), (600, 512), (584, 532), (606, 552), (548, 556)], (70, 54, 48), 3)
-    for x, y in ((130, 420), (300, 440), (480, 462), (660, 486), (200, 490), (420, 520), (300, 540)):
-        d.forma(bola(x, y, 4.5), (90, 80, 76), 1.6, 0)
-    # tablas sueltas y cabo
-    tabla(d, [(690, 560), (850, 585), (846, 612), (686, 590)], MADERA, 2, 3.4)
-    tabla(d, [(720, 625), (830, 598), (838, 620), (728, 650)], MADERA2, 1, 3.4)
-    d.tinta(suave([(560, 600), (600, 640), (660, 622), (700, 655), (640, 672), (590, 655)], False), 5.5, CUERDA)
-    d.tinta(suave([(560, 600), (600, 640), (660, 622), (700, 655), (640, 672), (590, 655)], False), 1.5)
-    # hundido en la arena: se corta con una linea irregular
-    fondo = (626 + 9 * np.sin(d.xx / K / 47.0) + 5 * np.sin(d.xx / K / 17.0)) * K
-    d.a = d.a * np.clip((fondo - d.yy) / (2.0 * K), 0, 1)
+    """media proa del vapor de la cinematica (gen_cine.py barco): casco azul, linea roja, cabina clara, chimenea caida"""
+    d = Dibujo(1180, 900, 7)
+    AZUL, ROJO, CREMA, TECHO, HIERRO, OXIDO = (124, 146, 164), (176, 84, 64), (238, 228, 202), (166, 106, 76), (92, 88, 92), (160, 92, 58)
+    c, s = math.cos(math.radians(-10)), math.sin(math.radians(-10))
+
+    def P(*q):                                           # el barco quedo escorado: todo gira junto
+        return [(520 + (x - 520) * c - (y - 600) * s, 600 + (x - 520) * s + (y - 600) * c) for x, y in q]
+
+    def cable(q, g=1.6):
+        d.tinta(suave(P(*q), False), g)
+
+    # ---- adentro, por donde se partio: bodega oscura, cuadernas y cubiertas rotas
+    d.forma(P((700, 392), (880, 410), (900, 470), (874, 530), (896, 610), (858, 690), (690, 700)), (70, 62, 66), 3.6, 0.6, 9)
+    for y in (478, 566):
+        tabla(d, P((690, y), (912, y + 8), (930, y + 24), (690, y + 20)), MADERA2, 1, 3)
+    for x, a in ((828, 0), (880, 14), (930, 34)):        # cuadernas: costillas de hierro que quedaron al aire
+        q = [(x - 30, 402 + a), (x + 6, 470 + a), (x + 10, 560 + a * 0.6), (x - 22, 650)]
+        d.tinta(suave(P(*q), False), 13, HIERRO); d.tinta(suave(P(*[(u - 6, v) for u, v in q]), False), 2.2); d.tinta(suave(P(*[(u + 6, v) for u, v in q]), False), 2.6)
+
+    # ---- cubierta, vista un poco desde arriba
+    d.forma(P(*suave([(92, 292), (250, 326), (460, 356), (700, 372), (842, 380)], False), (826, 400), (850, 424), (806, 436), *suave([(806, 436), (620, 430), (420, 410), (240, 372), (92, 292)], False)), (206, 172, 128), 3.4)
+    for k in (0.35, 0.7):
+        cable([(150 + k * 40, 312 + k * 24), (330, 344 + k * 36), (560, 366 + k * 46), (800, 382 + k * 40)], 1.3)
+
+    # ---- mastil, quebrado, con el banderin
+    palo(d, P((286, 376))[0], P((322, 92))[0], 12, 8, MADERA, 4, 3.4)
+    palo(d, P((322, 100))[0], P((430, 150))[0], 7, 5, MADERA, 1, 2.8)
+    palo(d, P((262, 168))[0], P((372, 186))[0], 5, 4, MADERA2, 1, 2.6)
+    d.forma(P((306, 196), (246, 204), (258, 222), (232, 240), (300, 246)), ROJO, 2.8)
+    cable([(318, 110), (220, 210), (112, 292)], 1.8)
+    cable([(320, 112), (400, 220), (470, 268)], 1.8)
+    cable([(428, 152), (438, 210), (424, 256)], 1.8)
+
+    # ---- cabina y puente
+    d.forma(P((452, 262), (690, 270), (712, 312), (690, 344), (716, 384), (694, 416), (440, 404)), CREMA, 3.8, 1, 9)
+    d.forma(P((690, 270), (716, 262), (742, 300), (716, 330), (742, 372), (716, 402), (694, 416), (716, 384), (690, 344), (712, 312)), (112, 96, 92), 2.6, 0.4)
+    d.forma(P((436, 244), (716, 254), (722, 272), (434, 264)), TECHO, 3.2)
+    d.forma(P((478, 146), (606, 152), (612, 252), (474, 248)), CREMA, 3.6, 1, 8)
+    d.forma(P((462, 128), (622, 134), (626, 152), (460, 148)), TECHO, 3.2)
+    for k, x in enumerate((490, 530, 570)):              # ventanas del puente; una quedo rota
+        d.forma(P((x, 168), (x + 28, 169), (x + 28, 204), (x, 203)), (74, 70, 78) if k == 1 else (150, 184, 196), 2.6, 0.6)
+    d.tinta(P((530, 168), (544, 186), (538, 203)), 1.6, (240, 240, 236)); d.tinta(P((558, 170), (546, 186)), 1.6, (240, 240, 236))
+    for k, x in enumerate((482, 532, 582, 632)):         # ojos de buey
+        q = P((x, 332))[0]
+        d.forma(bola(*q, 17), TECHO, 2.6, 0.6); d.forma(bola(*q, 11.5), (66, 62, 72) if k == 2 else (146, 182, 194), 2.2, 0.5)
+        if k != 2:
+            d.tinta([(q[0] - 6, q[1] + 1), (q[0] - 1, q[1] - 6)], 2, (250, 250, 246))
+    for x, l in ((470, 40), (560, 30), (662, 46)):       # chorreo de oxido
+        d.sobre(d.mascara(P((x - 5, 268), (x + 6, 268), (x + 3, 268 + l), (x - 1, 268 + l))) * 0.45, np.array(OXIDO, float))
+    d.forma(P((700, 214), (716, 206), (726, 262), (706, 262)), HIERRO, 2.6)              # el muñon de la chimenea
+    d.forma(bola(*P((640, 226))[0], 14, 9), TECHO, 2.4); palo(d, P((640, 256))[0], P((640, 232))[0], 7, 7, TECHO, 0, 2.4)     # respiradero
+
+    # ---- casco, del lado que se ve
+    borde = suave([(84, 286), (240, 372), (420, 410), (620, 430), (806, 436)], False)
+    roto = [(806, 436), (786, 478), (822, 504), (790, 548), (816, 590), (776, 626), (798, 668), (770, 712)]
+    roda = suave([(280, 712), (196, 640), (140, 500), (84, 286)], False)
+    casco = P(*borde, *roto, *roda)
+    m = d.forma(casco, AZUL, 0, 1)
+    nivel = lambda x: 578 + 6 * math.sin(x / 70)
+    roja = d.mascara(P(*[(x, nivel(x)) for x in range(60, 860, 12)], (860, 760), (60, 760))) * m
+    d.sobre(roja, np.array(ROJO, float)); d.sobre(roja * np.clip((d.n1 - 0.52) * 20, 0, 1) * 0.35, np.array((112, 58, 58), float))
+    d.sobre(roja * np.clip((0.40 - d.n2) * 20, 0, 1) * 0.35, np.array((214, 130, 104), float))
+    d.rayado(roja * d.mascara(P((420, 640), (820, 620), (820, 760), (400, 760))), 9)
+    d.tinta(P(*[(x, nivel(x)) for x in range(170, 800, 12)]), 2.6)
+    d.tinta(P(*[(x, y + 17) for x, y in borde[1:-1]]), 7, (240, 232, 210)); d.tinta(P(*[(x, y + 22) for x, y in borde[1:-1]]), 1.8)
+    # planchas, remaches y oxido
+    for y0, a, b in ((478, 150, 794), (528, 160, 794)):
+        d.tinta(P(*[(x, y0 + (x - 150) * 0.03) for x in range(a, b, 20)]), 1.5)
+        for x in range(a + 14, b - 6, 26):
+            d.forma(bola(*P((x, y0 + 8 + (x - 150) * 0.03))[0], 2.6, n=10), (84, 96, 110), 0.9, 0)
+    for x, y0, y1 in ((286, 406, 482), (430, 484, 532), (560, 428, 486), (680, 486, 534), (360, 532, 578), (620, 534, 580)):
+        d.tinta(P((x, y0), (x + 3, y1)), 1.5)
+    for x, y, l in ((250, 430, 90), (398, 494, 70), (516, 442, 110), (650, 456, 80), (742, 452, 120), (590, 540, 50)):
+        t = d.mascara(P((x - 9, y), (x + 9, y), (x + 5, y + l * 0.6), (x + 1, y + l), (x - 4, y + l * 0.7))) * m
+        d.sobre(t * (0.35 + 0.4 * d.n1), np.array(OXIDO, float))
+    d.forma(P((560, 492), (604, 486), (626, 510), (604, 534), (570, 540), (580, 514)), (58, 50, 54), 3)              # un golpe de roca
+    d.tinta(P((626, 510), (660, 506), (684, 520)), 2); d.tinta(P((560, 492), (538, 476)), 2)
+    # nombre
+    fu = ImageFont.truetype(os.path.join(RAIZ, "fonts/AmaticSC-Bold.ttf"), 60 * K)
+    im = Image.new("L", (d.w, d.h), 0); q = P((204, 426))[0]
+    ImageDraw.Draw(im).text((q[0] * K, q[1] * K), "LA CERTEZA", font=fu, fill=255)
+    im = im.rotate(-11, Image.BICUBIC, center=(q[0] * K, q[1] * K))
+    d.sobre(np.array(im, float) / 255 * m * np.clip(0.55 + d.n1, 0, 1), np.array((244, 238, 220), float))
+    d.tinta(casco + [casco[0]], 4.2)
+    # baranda torcida de la proa
+    ps = [(108, 296), (156, 326), (206, 352), (258, 374), (312, 390), (366, 401)]
+    for k, (x, y) in enumerate(ps):
+        d.tinta(P((x, y + 4), (x + (8 if k == 4 else 0), y - 40 + (16 if k == 4 else 0))), 3)
+    cable([(x, y - 40 + (16 if k == 4 else 0)) for k, (x, y) in enumerate(ps)], 2.8); cable([(x, y - 20) for x, y in ps], 1.8)
+    # ancla: el escoben, la cadena y el ancla en la arena
+    q = P((176, 404))[0]; d.forma(bola(*q, 11), HIERRO, 2.8, 0.4)
+    fin = (92, 640); n = 15
+    for k in range(n):
+        u = k / (n - 1); x = q[0] + (fin[0] - q[0]) * u; y = q[1] + (fin[1] - q[1]) * u ** 0.8
+        d.forma(bola(x, y, 4.2, 7.5 if k % 2 else 4.6, 12, 0.3), HIERRO, 1.7, 0)
+    d.tinta([(92, 640), (92, 706)], 12, HIERRO); d.tinta([(86, 642), (86, 704)], 2.2); d.tinta([(98, 642), (98, 704)], 2.4)
+    d.tinta(suave([(48, 676), (62, 708), (92, 717), (124, 706), (138, 672)], False), 11, HIERRO); d.tinta(suave([(48, 676), (60, 713), (92, 724), (126, 712), (138, 672)], False), 2.6)
+    d.tinta([(70, 656), (114, 654)], 6, HIERRO); d.tinta([(70, 660), (114, 658)], 1.8)
+
+    # ---- la chimenea, caida en la arena
+    e = np.array((872, 668.0)); v = np.array((math.cos(0.20), math.sin(0.20))); u = np.array((-v[1], v[0]))
+    F = lambda a, b: tuple(e + v * a + u * b)
+    d.forma([F(0, -58), F(96, -62), F(206, -56), F(206, 54), F(100, 60), F(0, 56)], ROJO, 4, 1, 9)
+    d.forma([F(148, -60), F(206, -56), F(206, 54), F(148, 58)], (66, 58, 60), 3, 0.6)
+    d.forma([F(118, -61), F(140, -60), F(140, 58), F(118, 59)], CREMA, 2.6, 0.7)
+    d.forma(bola(*F(206, -1), 24, 55, 30, 0.20), (44, 38, 42), 3.8, 0.3)
+    d.forma(suave([F(44, -20), F(66, -28), F(84, -10), F(70, 12), F(48, 6)]), (128, 58, 50), 2.4, 0.4)
+    for a in (20, 100):
+        d.tinta([F(a, -58 if a < 50 else -60), F(a + 5, 0), F(a, 57)], 1.6)
+    # hundido en la arena: se corta con una linea que sube donde se junto contra el casco
+    X = d.xx / K
+    arena = lambda x: np.interp(x, [0, 200, 300, 470, 640, 800, 930], [660, 662, 646, 654, 640, 632, 626]) + 5 * np.sin(x / 37.0) + 2.5 * np.sin(x / 11.0)
+    corte = np.clip((arena(X) * K - d.yy) / (2.0 * K), 0, 1)
+    aparte = np.maximum(d.mascara([(0, 560), (150, 560), (150, 760), (0, 760)]), d.mascara([(842, 560), (1180, 560), (1180, 900), (842, 900)]))     # el ancla y la chimenea
+    hondo = np.clip(1 - (arena(X) * K - d.yy) / (34.0 * K), 0, 1) * (1 - aparte) * d.a
+    d.sobre(hondo * 0.42, np.array((70, 52, 62), float))
+    d.a = d.a * np.maximum(corte, aparte)
+    d.a = d.a * np.where(d.yy / K > 742 + 5 * np.sin(X / 23.0), 0, 1)                    # la boca de la chimenea, medio enterrada
+    for a, b in ((214, 330), (352, 520), (548, 700), (716, 812)):
+        d.tinta([(x, float(arena(np.array(float(x)))) + 1) for x in range(a, b, 9)], 2.6)
+    # planchas y tablas sueltas
+    d.forma([(706, 706), (806, 690), (842, 720), (742, 742)], AZUL, 3.4, 1, 8)
+    for x, y in ((728, 711), (764, 706), (798, 701), (754, 733), (822, 718)):
+        d.forma(bola(x, y, 2.6, n=10), (84, 96, 110), 1, 0)
+    tabla(d, [(520, 700), (652, 680), (658, 698), (526, 720)], MADERA, 2, 3.2)
+    tabla(d, [(600, 726), (684, 736), (680, 752), (596, 744)], MADERA2, 1, 3.2)
+    tabla(d, [(330, 690), (420, 700), (417, 716), (327, 706)], MADERA2, 1, 3.2)
+    # algas en la quilla
+    for x, l in ((346, 30), (388, 40), (520, 34), (668, 32), (706, 24)):
+        x0, y0 = x, 588
+        d.tinta(suave([(x0, y0), (x0 - 5, y0 + l * 0.5), (x0 + 3, y0 + l)], False), 6, VERDE2); d.tinta(suave([(x0 + 3, y0), (x0 - 1, y0 + l * 0.5), (x0 + 6, y0 + l)], False), 1.4)
     d.guardar("textures/playa/barco.png")
 
 
@@ -513,6 +644,10 @@ def iconos():
 
 
 if __name__ == "__main__":
+    if len(sys.argv) > 1:                                # solo algunas: gen_playa.py barco maleta
+        for n in sys.argv[1:]:
+            globals()[n]()
+        sys.exit()
     cocotero(1), cocotero(2), deriva(1), deriva(2)
     barco(), maleta(), cajas(), carpa(), mesa(), poza(), suelo_cosas()
     iconos()

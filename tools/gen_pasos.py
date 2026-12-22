@@ -6,20 +6,21 @@ torso, la cabeza y el bolso salen de un cuadro de la tira, y las piernas se arma
 del pantalon se dobla en la rodilla y el pie apoyado retrocede parejo, asi no patina.
 
   .venv/bin/python tools/gen_pasos.py            escribe arte/malva_caminar.png (8 filas x 16 cuadros)
-Lee la tira original de entrada/pasos/malva_caminar_base.png (la que sale de preparar_sprites.py) y
-arte/malva_quieta.png. Si Gemini entrega tiras completas, usa preparar_sprites.py y no este.
+Lee entrada/malva/tinta_caminar.png y tinta_quieta.png, que hace tinta_malva.py con los recortes. Si Gemini entrega tiras completas, usa preparar_sprites.py y no este.
 """
 import math, os, sys
+from multiprocessing import Pool
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
+import tinta_malva as T
 
 RAIZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 W, H, E, N = 224, 384, 3, 16
-BASE = os.path.join(RAIZ, "entrada/pasos/malva_caminar_base.png")
+BASE = os.path.join(RAIZ, "entrada/malva/tinta_caminar.png")
 
 # ---------- recortes ----------
 CAM = Image.open(BASE).convert("RGBA")
-QUI = Image.open(os.path.join(RAIZ, "arte/malva_quieta.png")).convert("RGBA")
+QUI = Image.open(os.path.join(RAIZ, "entrada/malva/tinta_quieta.png")).convert("RGBA")
 
 
 def celda(hoja, fila, col):
@@ -44,9 +45,13 @@ def encima(abajo, arriba):
     return arriba + abajo * (1 - arriba[..., 3:])
 
 
+MARGEN = 0                        # cuanto sobresale el lienzo a cada lado de la celda (los gestos usan 64)
+
+
 def muestra(im, x, y):
-    """lee im en coordenadas de celda (bilineal)"""
-    x, y = np.clip(x * E - 0.5, 0, im.shape[1] - 1.001), np.clip(y * E - 0.5, 0, im.shape[0] - 1.001)
+    """lee im en coordenadas de celda (bilineal). im puede ser una celda o un lienzo con margen"""
+    m = (im.shape[1] - W * E) // 2
+    x, y = np.clip(x * E - 0.5 + m, 0, im.shape[1] - 1.001), np.clip(y * E - 0.5, 0, im.shape[0] - 1.001)
     i, j = x.astype(int), y.astype(int)
     fx, fy = (x - i)[..., None], (y - j)[..., None]
     return (im[j, i] * (1 - fx) + im[j, i + 1] * fx) * (1 - fy) + (im[j + 1, i] * (1 - fx) + im[j + 1, i + 1] * fx) * fy
@@ -56,13 +61,36 @@ YY, XX = np.mgrid[0:H * E, 0:W * E].astype(np.float32)
 XX, YY = (XX + 0.5) / E, (YY + 0.5) / E
 
 
+def ensancha(margen):
+    """desde aqui se dibuja en un lienzo con margen a los lados: las coordenadas siguen siendo las de la celda"""
+    global XX, YY, MARGEN
+    MARGEN = margen
+    YY, XX = np.mgrid[0:H * E, 0:(W + 2 * margen) * E].astype(np.float32)
+    XX, YY = (XX + 0.5) / E - margen, (YY + 0.5) / E
+
+
 def gira(im, pivote, grados, dx=0.0, dy=0.0, ex=1.0, ey=1.0):
     """gira alrededor del pivote (positivo = reloj en pantalla), estira y corre"""
     a = math.radians(grados)
     px, py = pivote
-    x, y = XX - px - dx, YY - py - dy
+    out = np.zeros(XX.shape + (4,), np.float32)
+    lleno = im[::E, ::E, 3] > 0.002
+    fs, cs = np.where(lleno.any(1))[0], np.where(lleno.any(0))[0]
+    if not len(fs):
+        return out
+    # solo se calcula el rectangulo donde cae la pieza
+    m = (im.shape[1] - W * E) // 2 // E
+    esq = [((x - px) * ex, (y - py) * ey) for x in (cs[0] - m - 2, cs[-1] - m + 3) for y in (fs[0] - 2, fs[-1] + 3)]
+    xs = [x * math.cos(a) - y * math.sin(a) + px + dx for x, y in esq]
+    ys = [x * math.sin(a) + y * math.cos(a) + py + dy for x, y in esq]
+    i0, i1 = max(0, int(min(ys) * E)), min(XX.shape[0], int(max(ys) * E) + 2)
+    j0, j1 = max(0, int((min(xs) + MARGEN) * E)), min(XX.shape[1], int((max(xs) + MARGEN) * E) + 2)
+    if i1 <= i0 or j1 <= j0:
+        return out
+    x, y = XX[i0:i1, j0:j1] - px - dx, YY[i0:i1, j0:j1] - py - dy
     u, v = x * math.cos(a) + y * math.sin(a), -x * math.sin(a) + y * math.cos(a)
-    return muestra(im, u / ex + px, v / ey + py)
+    out[i0:i1, j0:j1] = muestra(im, u / ex + px, v / ey + py)
+    return out
 
 
 def curva_tira(h, k, a, n=26):
@@ -112,7 +140,8 @@ def triangulo(capa, tela, s, d):
     if abs(det) < 1e-4:
         return
     i0, i1 = max(0, int(min(y0, y1, y2) * E) - 1), min(H * E, int(max(y0, y1, y2) * E) + 2)
-    j0, j1 = max(0, int(min(x0, x1, x2) * E) - 1), min(W * E, int(max(x0, x1, x2) * E) + 2)
+    m = MARGEN
+    j0, j1 = max(0, int((min(x0, x1, x2) + m) * E) - 1), min((W + 2 * m) * E, int((max(x0, x1, x2) + m) * E) + 2)
     x, y = XX[i0:i1, j0:j1], YY[i0:i1, j0:j1]
     a = ((y1 - y2) * (x - x2) + (x2 - x1) * (y - y2)) / det
     b = ((y2 - y0) * (x - x2) + (x0 - x2) * (y - y2)) / det
@@ -145,20 +174,9 @@ BRAZO = {
 DERECHA, IZQUIERDA = 1, -1        # la pierna derecha de ella, y la izquierda (con la rodilla rota)
 
 
-def sin_huecos(im):
-    """borra el papel blanco que quedo encerrado entre el brazo y el cuerpo, o entre las piernas"""
-    c = np.array(im)
-    r = c[..., :3].astype(int)
-    hueco = (r.min(-1) > 232) & (r.max(-1) - r.min(-1) < 14)
-    hueco[:165] = False; hueco[:195, 106:142] = False
-    im = Image.fromarray(hueco.astype(np.uint8) * 255).filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.GaussianBlur(0.6))
-    c[..., 3] = (c[..., 3] * (1 - np.asarray(im) / 255.0)).astype(np.uint8)
-    return Image.fromarray(c)
-
-
 def piezas(fila):
     """torso sin brazo, brazo y relleno de la cadera"""
-    g = grande(sin_huecos(celda(CAM, fila, 3)))
+    g = grande(celda(CAM, fila, 3))
     corte = mascara(CORTE[fila], 0.35)
     cadera = g * corte * (1 - np.clip((YY - (206 if fila == 3 else 212)) / 8, 0, 1))[..., None]
     cuerpo = g * (1 - corte)
@@ -167,7 +185,9 @@ def piezas(fila):
     if fila == 2:       # de perfil el brazo de atras casi no se ve: se usa entero el de la vista de tres cuartos
         otro = grande(celda(CAM, 1, 3)) * mascara(BRAZO[1][0], 0.3)
         brazo = gira(otro, BRAZO[1][1], 4, BRAZO[2][1][0] - BRAZO[1][1][0], BRAZO[2][1][1] - BRAZO[1][1][1])
-    return cuerpo * (1 - b), brazo, cadera
+    cuerpo = cuerpo * (1 - b)
+    # sin las hilachas de linea que quedan donde estaba el brazo
+    return cuerpo * np.maximum(T.unido(cuerpo[..., 3], (114, 165)), np.clip((124 - YY) / 2, 0, 1))[..., None], brazo, cadera
 
 
 # tela de cada pierna: (hoja, fila, cuadro, cadera, rodilla, borde del pantalon, anchos)
@@ -246,7 +266,7 @@ def tela(q):
     k = id(q)
     if k not in telas:
         hoja, f, c, ca, ro, bo, an = q
-        telas[k] = grande(sin_huecos(celda(hoja, f, c)))
+        telas[k] = grande(celda(hoja, f, c))
     return telas[k]
 
 
@@ -327,12 +347,12 @@ def ondea(cuerpo, fila, p, baja):
     dx, dy = np.zeros_like(XX), np.full_like(YY, -baja)
     lleva = {0: 0, 1: -1, 2: -1, 3: -1, 4: 0}[fila]
     # puntas del pelo
-    punta = np.clip((YY - 88) / 32, 0, 1) * np.clip((126 - YY) / 6, 0, 1)
-    lejos = np.clip((np.abs(XX - 114) - 22) / 16, 0, 1)
+    punta = np.clip((YY - 80) / 38, 0, 1) * np.clip((133 - YY) / 6, 0, 1)
+    lejos = np.clip((np.abs(XX - 114) - 29) / 20, 0, 1)
     pelo = punta * lejos
     dx += pelo * (1.5 * math.sin(a * 2 - 1.1) + 1.2 * math.sin(a - 0.6) + lleva * 0.8)
     dy += pelo * 1.3 * math.cos(a * 2 - 0.9)
-    copa = np.clip((58 - YY) / 16, 0, 1)
+    copa = np.clip((44 - YY) / 20, 0, 1)
     dx += copa * (1.0 * math.sin(a * 2 - 0.8))
     # bolso: cuelga del hombro
     if fila in (0, 1, 2):
@@ -351,24 +371,28 @@ PIEZAS = {f: piezas(f) for f in range(5)}
 
 
 def a_imagen(im):
-    ch = [np.asarray(Image.fromarray(im[..., k]).resize((W, H), Image.LANCZOS)) for k in range(4)]
-    a = np.clip(ch[3], 0, 1)
-    rgb = np.clip(np.stack(ch[:3], -1) / np.maximum(a, 1e-3)[..., None], 0, 1)
-    return Image.fromarray((np.dstack([rgb, a]) * 255 + 0.5).astype(np.uint8))
+    """cierra el cuadro armado con la linea gruesa de afuera"""
+    return T.imagen(T.contorno(im, 1.8, 0.74))
+
+
+def listo(f, i):
+    return a_imagen(cuadro(f, i / N))
 
 
 def main():
     hoja = Image.new("RGBA", (W * N, H * 8))
     filas = [int(a) for a in sys.argv[1].split(",")] if len(sys.argv) > 1 else range(5)
-    for f in filas:
+    with Pool(6) as pool:
+        todos = pool.starmap(listo, [(f, i) for f in filas for i in range(N)], 4)
+    for k, f in enumerate(filas):
         for i in range(N):
-            c = a_imagen(cuadro(f, i / N))
+            c = todos[k * N + i]
             hoja.paste(c, (i * W, f * H))
             if f in (1, 2, 3):
                 # al reflejarla, el pie que avanza es el otro: se corre medio ciclo
                 hoja.paste(c.transpose(Image.FLIP_LEFT_RIGHT), (((i + N // 2) % N) * W, (8 - f) * H))
         print("fila", f)
-    hoja.save(os.path.join(RAIZ, "arte/malva_caminar.png"), optimize=True)
+    hoja.save(os.path.join(RAIZ, "arte/malva_caminar.png"))
 
 
 if __name__ == "__main__":

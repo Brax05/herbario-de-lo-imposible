@@ -101,15 +101,27 @@
  "pensamientos": {
   "despierta_1": [
    "susto",
-   "¿Dónde estoy?"
+   "Cof… cof. Arena. Tengo arena en los dientes."
   ],
   "despierta_2": [
    "duda",
-   "Estaba en el barco. Hubo una tormenta, y después… una luz."
+   "La cabeza me da vueltas. ¿Dónde está el barco?"
   ],
   "despierta_3": [
+   "susto",
+   "¿Hola? ¿Capitán? … ¿Alguien?"
+  ],
+  "despierta_4": [
    "duda",
    "Bien. Respira. Primero los hechos: estoy viva, mojada y en una playa."
+  ],
+  "despierta_5": [
+   "duda",
+   "Hecho dos: había una luz bajo el agua. Eso no lo cuento como hecho. Todavía."
+  ],
+  "despierta_6": [
+   "enojo",
+   "Hecho tres: en dos días me esperan trescientas sillas. Van a tener que esperar."
   ],
   "corre": [
    "duda",
@@ -158,6 +170,10 @@
   "flores_4": [
    "enojo",
    "Lo anoto con un signo de pregunta. Odio los signos de pregunta."
+  ],
+  "flores_5": [
+   "duda",
+   "Es la tercera lámina de mi charla. La que decía «no existe»."
   ],
   "fogata_1": [
    "duda",
@@ -261,7 +277,11 @@
   ],
   "lugar_naufragio": [
    "duda",
-   "Esto era el barco. No hay nadie más."
+   "La Certeza. Media, al menos. La otra mitad se la quedó el mar."
+  ],
+  "lugar_naufragio_2": [
+   "duda",
+   "Falta un bote. El capitán, el cocinero… Ojalá estén todos en ese bote."
   ],
   "lugar_flores_voz": [
    "susto",
@@ -652,6 +672,10 @@
    "enojo",
    "¡Ay! Mancha. Y no sale."
   ],
+  "sin_aliento": [
+   "duda",
+   "Uf. Los botánicos no corremos. Caminamos con intención."
+  ],
   "habilidad_lista": [
    "sonrisa",
    "Junté pigmento. En la agenda hay un árbol a medio pintar."
@@ -666,7 +690,17 @@
    [
     "malva",
     "susto",
-    "Rota por la mitad. La ropa, perdida. Los papeles de la charla, sopa."
+    "Rota por la mitad. La ropa, perdida."
+   ],
+   [
+    "malva",
+    "duda",
+    "Y los papeles de la charla, hechos sopa. La raíz que grita, el árbol que sangra… Once años."
+   ],
+   [
+    "malva",
+    "enojo",
+    "De la flor que se enciende solo se salvó el título. «No existe»."
    ],
    [
     "malva",

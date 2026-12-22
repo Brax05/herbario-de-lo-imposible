@@ -1,9 +1,12 @@
 extends RefCounted
-# Gestos de Malva: agacharse, beber, sentarse, calentarse, apoyarse, dormir, despertar y hablar
-# (textures/anim/malva_gestos.png, tools/gen_gestos.py), y lo que hace mientras lee la libreta.
+# Gestos de Malva: agacharse, beber, sentarse, calentarse, apoyarse, hablar, dormir y como despierta en la playa
+# (textures/anim/malva_gestos.png, malva_dormir.png y malva_orilla.png, tools/gen_gestos.py), y lo que hace mientras lee la libreta.
 # Un gesto es una lista de pasos [nombre, cuadro inicial, cuadro final, segundos, vueltas]; vueltas -1 = hasta soltar().
 
-const FILA := {"agachar": 0, "beber": 1, "sentar": 2, "calentar": 3, "apoyar": 4, "dormir": 5, "despertar": 6, "hablar": 7}
+# [hoja, fila]
+const DONDE := {"agachar": ["gestos", 0], "beber": ["gestos", 1], "sentar": ["gestos", 2], "calentar": ["gestos", 3], "apoyar": ["gestos", 4], "hablar": ["gestos", 5],
+	"dormir": ["dormir", 0], "despertar": ["dormir", 1],
+	"tirada": ["orilla", 0], "reacciona": ["orilla", 1], "rodillas": ["orilla", 2], "marea": ["orilla", 3], "pararse": ["orilla", 4]}
 const TOMAR := [["agachar", 0, 7, 0.26, 1], ["agachar", 7, 7, 0.16, 1], ["agachar", 7, 0, 0.24, 1]]
 const ALCANZAR := [["apoyar", 0, 7, 0.22, 1], ["apoyar", 7, 7, 0.2, 1], ["apoyar", 7, 0, 0.22, 1]]
 const CHOCAR := [["apoyar", 0, 7, 0.13, 1], ["apoyar", 7, 7, 0.18, 1], ["apoyar", 7, 0, 0.2, 1]]
@@ -12,6 +15,12 @@ const PARARSE := [["sentar", 7, 0, 0.5, 1]]
 const DORMIRSE := [["sentar", 0, 7, 0.55, 1], ["despertar", 7, 0, 0.8, 1], ["dormir", 0, 8, 3.2, -1]]
 const DORMIDA := [["dormir", 0, 8, 3.2, -1]]
 const DESPERTAR := [["despertar", 0, 7, 1.7, 1], ["sentar", 7, 7, 0.5, 1], ["sentar", 7, 0, 0.6, 1]]
+# en la playa, al llegar: tirada boca abajo; tose, se levanta sobre los brazos, queda de rodillas, se toma la cabeza, mira y se para
+const TIRADA := [["tirada", 0, 8, 3.6, -1]]
+const VOLVER := [["tirada", 0, 8, 2.4, 1], ["reacciona", 0, 3, 0.75, 1], ["reacciona", 3, 3, 0.45, 1], ["reacciona", 3, 4, 0.16, 1], ["reacciona", 4, 5, 0.16, 1], ["reacciona", 5, 4, 0.2, 1],
+	["reacciona", 4, 5, 0.14, 1], ["reacciona", 5, 5, 0.5, 1], ["reacciona", 5, 7, 0.55, 1], ["reacciona", 7, 7, 0.7, 1],
+	["rodillas", 0, 7, 1.15, 1], ["rodillas", 7, 7, 0.35, 1], ["marea", 0, 2, 0.4, 1], ["marea", 2, 3, 0.45, 1], ["marea", 3, 4, 0.45, 1], ["marea", 4, 4, 0.35, 1],
+	["marea", 4, 6, 0.45, 1], ["marea", 6, 6, 0.9, 1], ["marea", 7, 7, 1.0, 1], ["marea", 6, 6, 0.5, 1], ["pararse", 0, 7, 1.2, 1]]
 const BEBER := [["agachar", 0, 7, 0.3, 1], ["beber", 0, 8, 1.5, 2], ["agachar", 7, 0, 0.3, 1]]
 const HABLAR := [["hablar", 0, 8, 1.1, -1]]
 
@@ -33,7 +42,7 @@ func actual() -> String:
 
 # hacia: donde queda lo que toca; los gestos de lado miran hacia alli
 func hacer(pasos: Array, hacia := Vector3.INF, quieta := true, fin := Callable()) -> void:
-	if not main.anims.has("gestos"):
+	if not main.anims.has(DONDE[pasos[0][0]][0]):
 		if fin.is_valid():
 			fin.call()
 		return
@@ -89,7 +98,7 @@ func mover(delta: float) -> bool:
 		main.face_yaw = -PI * 0.5 if izquierda else PI * 0.5
 	else:
 		main.face_yaw = lerp_angle(main.face_yaw, 0.0, 1.0 - exp(-14.0 * delta))
-	main._cuadro("gestos", FILA[p[0]], f, sig, smoothstep(0.6, 1.0, x - floorf(x)) if p[4] != 1 else 0.0, izquierda and p[0] != "hablar")
+	main._cuadro(DONDE[p[0]][0], DONDE[p[0]][1], f, sig, smoothstep(0.6, 1.0, x - floorf(x)) if p[4] != 1 else 0.0, izquierda and p[0] != "hablar")
 	return true
 
 # ---------- quieta: gira la cabeza hacia lo interesante ----------

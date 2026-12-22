@@ -15,14 +15,15 @@ const PX_PER_M := 2.0
 const COLOR_M := 256.0           # la mascara de color es una ventana que sigue a Malva y se repite (shaders/mundo.gdshaderinc)
 const EXPLORA_PX := 1.0          # pixeles por metro de la memoria del mapa
 const LOAD_RADIUS := 2          # carga 5 x 5 tramos alrededor de Malva
+const PINTA_M := 15.0            # hasta donde llega el pincel: un poco mas de lo que se ve
 const PAINT_CELL := 8.0         # el pincel trabaja en celdas de 8 m (4 por tramo)
 const PAINT0 := Vector2i(-72, -72)
 const PAINT_GRID := Vector2i(120, 48)
 const NINGUNA := Vector2i(-9999, -9999)
 const DESTINE_M := 70.0         # lo que se destine esta siempre a menos de esto
 
-@export var color_radius_m := 11.0     # radio a todo color
-@export var explore_radius_m := 13.0   # radio que queda dibujado en la memoria
+@export var color_radius_m := 14.5     # radio a todo color
+@export var explore_radius_m := 17.0   # radio que queda dibujado en la memoria
 @export var fade_seconds := 9.0        # cuanto tarda en desteñirse lo de atras
 @export var stroke_seconds := 0.24     # duracion de cada pincelada
 @export var strokes_per_cell := 3
@@ -31,21 +32,21 @@ const RUN_BASE := 2.2
 @export var run_mult := RUN_BASE            # Shift, boton B o palanca hasta el borde: correr
 @export var empuje := 15.0             # que tan rapido toma velocidad; mas bajo = mas pesada
 @export var freno := 20.0              # que tan rapido se detiene
-@export var paso_caminar_m := 0.64     # metros que avanza en cada paso; si los pies patinan, se ajusta aqui
-@export var paso_correr_m := 1.55
+@export var paso_caminar_m := 0.61     # metros que avanza en cada paso; si los pies patinan, se ajusta aqui
+@export var paso_correr_m := 1.48
 @export var vuelta_quieta_s := 2.4     # lo que dura el ciclo de respiracion
 
 # Vistas de camara del documento: [inclinacion, distancia]
 const VIEWS := {
-	"Exploración": [55.0, 18.0],
-	"Recolección": [50.0, 9.0],
-	"Jefe": [58.0, 24.0],
+	"Exploración": [55.0, 24.0],
+	"Recolección": [51.0, 15.0],
+	"Jefe": [58.0, 30.0],
 	"Vista de prueba": [60.0, 42.0],
 }
 var view_names := ["Exploración", "Recolección", "Jefe", "Vista de prueba"]
 var view_index := 0
 var cam_pitch := 55.0
-var cam_dist := 18.0
+var cam_dist := 24.0
 
 var noise_tex: ImageTexture
 var round_tex: ImageTexture
@@ -111,13 +112,16 @@ var solidos_fijos: Array = []  # igual que solidos, pero no se descargan: barco,
 var fisica: RefCounted     # scripts/fisica.gd
 var cielo: Node            # scripts/cielo.gd: hora, noche y clima
 var necesidades: Control   # scripts/necesidades.gd: hambre y sed
+var ficha: Control         # scripts/ficha_malva.gd: su cara, la vida y el aliento
 var en_escena := false     # cinematica o conversacion: el mundo espera
 var velo: ColorRect        # tapa la pantalla al dormir y entre escenas
 var plantas_luz: Array = []    # Node3D de cada planta que brilla (dan luz a los personajes)
 var luz_t := 0.0
 var mirada := Vector3.ZERO     # la camara se adelanta hacia donde camina
 var cam_target := Vector3.INF
-var cam_lejos := Vector2(55.0, 18.0)
+var cam_lejos := Vector2(55.0, 24.0)
+var teclas_t := 0.0               # cuanto mas se muestran las teclas
+var teclas_ya := ""
 var ver_fps := false
 var calidad_t := 0.0
 var calidad_n := 0
@@ -589,7 +593,7 @@ func _art(n: String) -> Texture2D:
 const ANIM_CELL := Vector2(224.0, 384.0)
 const ANIM_FEET := 332.0           # pies dentro de la celda (px desde arriba)
 const ANIM_PX_PER_M := 150.0       # escala del dibujo
-const MALVA_SCALE := 1.15          # un poco mas grande que la escala real, para que se lea desde arriba
+const MALVA_SCALE := 1.10          # un poco mas grande que la escala real, para que se lea desde arriba
 # Luz: viene de arriba a la izquierda. Las sombras caen hacia LUZ, cortas, como en diseno/escena-camara-alta.jpg
 const LUZ := Vector3(0.778, 0.0, 0.628)
 const SOMBRA_LARGO := 0.26         # largo de la sombra / alto del dibujo
@@ -618,6 +622,25 @@ func _sheet(path: String) -> Texture2D:
 func hoja_quieta() -> Texture2D:
 	return anims.quieta.tex if anims.has("quieta") else null
 
+# Las otras hojas de Malva, de 8 cuadros por fila: arte/malva_<nombre>.png, o las de tools/gen_libreta.py, gen_gestos.py y
+# gen_combate.py en textures/anim/. [filas, celda en px, donde van los pies]. Acostada ocupa mas ancho que de pie.
+const HOJAS := {"libreta": [3, ANIM_CELL, ANIM_FEET], "gestos": [6, ANIM_CELL, ANIM_FEET], "combate": [8, Vector2(288, 384), ANIM_FEET],
+	"dormir": [2, Vector2(336, 256), 204.0], "orilla": [5, Vector2(352, 384), ANIM_FEET]}
+func _hoja_extra(n: String) -> void:
+	for src: String in ["arte", "textures/anim"]:
+		var t := _sheet("res://%s/malva_%s.png" % [src, n])
+		if t != null:
+			anims[n] = {"tex": t, "n": 8, "src": src, "rows": HOJAS[n][0], "celda": HOJAS[n][1], "pies": HOJAS[n][2]}
+			return
+
+# como despierta en la playa: es grande y se ve una sola vez, asi que se carga al empezar y despues se suelta
+func poner_orilla(si: bool) -> void:
+	if si:
+		_hoja_extra("orilla")
+	elif anims.has("orilla"):
+		arts.erase("res://%s/malva_orilla.png" % anims.orilla.src)
+		anims.erase("orilla")
+
 func _load_animations() -> void:
 	for a in ["quieta", "caminar", "correr"]:
 		var t := _sheet("res://arte/malva_%s.png" % a)
@@ -632,54 +655,98 @@ func _load_animations() -> void:
 		anims[a] = {"tex": t, "n": n, "src": src}
 	if anims.is_empty():
 		return
-	# La libreta (24 cuadros en 3 filas) y los gestos (8 x 8): arte/ o los de tools/gen_libreta.py y tools/gen_gestos.py
-	for n: String in ["libreta", "gestos", "combate"]:
-		for src: String in ["arte", "textures/anim"]:
-			var t := _sheet("res://%s/malva_%s.png" % [src, n])
-			if t != null:
-				anims[n] = {"tex": t, "n": 8, "src": src, "rows": roundi(8.0 * ANIM_CELL.x / ANIM_CELL.y * t.get_height() / t.get_width())}
-				break
-	# quieta con la cabeza girada (tools/gen_mirar.py): 2 columnas, 8 filas
+	var jc: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://datos/malva_cabezas.json"))
+	cabezas = jc if jc is Dictionary else {}
+	for n: String in HOJAS:
+		if n != "orilla":             # esa solo hace falta al empezar una partida: ver poner_orilla()
+			_hoja_extra(n)
+	# quieta con la cabeza girada (tools/tinta_malva.py): 2 columnas, 8 filas
 	var tm := _sheet("res://textures/anim/malva_mirar.png")
 	if tm != null and anims.has("quieta") and anims.quieta.src == "arte":
 		anims["mirar"] = {"tex": tm, "n": 2, "src": "textures/anim"}
-	# El quad pasa a medir lo que mide una celda, con los pies en el suelo
-	var w := ANIM_CELL.x / ANIM_PX_PER_M * MALVA_SCALE
-	var h := ANIM_CELL.y / ANIM_PX_PER_M * MALVA_SCALE
-	var below := (ANIM_CELL.y - ANIM_FEET) / ANIM_PX_PER_M * MALVA_SCALE
-	malva_quad.scale = Vector3(w, h, 1.0)
-	var pr := deg_to_rad(UPRIGHT_PITCH)
-	malva_quad.position = Vector3(0, cos(pr), -sin(pr)) * (h * 0.5 - below) + Vector3(0, 0, 0.05)
 	malva_mat.set_shader_parameter("hair_top", 0.0)
 	malva_mat.set_shader_parameter("cloth_from", 2.0)
 	malva_mat.set_shader_parameter("rows", 8.0)
-	malva_mat.set_shader_parameter("shade_amt", 0.30)
-	malva_mat.set_shader_parameter("pie", ANIM_FEET / ANIM_CELL.y)
+	malva_mat.set_shader_parameter("shade_amt", 0.12)      # el dibujo ya trae su sombra pintada
 	# Sombra: la silueta del mismo cuadro, acostada en el suelo (sirve igual para el arte nuevo)
 	shadow_mat = _sombra_mat(anims.values()[0].tex, ANIM_FEET / ANIM_CELL.y, {"rows": 8.0, "siempre": 1.0, "fuerza": 0.95, "rayado": 0.7})
-	var mi := _acostar(player, -LUZ * 0.06, Vector2(w, h), ANIM_FEET / ANIM_CELL.y, shadow_mat)
-	mi.sorting_offset = -20.0
+	sombra_quad = _acostar(player, -LUZ * 0.06, Vector2.ONE, ANIM_FEET / ANIM_CELL.y, shadow_mat)
+	sombra_quad.sorting_offset = -20.0
 	# Sombra de contacto: pega las botas al suelo
 	contacto_mat = ShaderMaterial.new()
 	contacto_mat.shader = load("res://shaders/contacto.gdshader")
 	contacto_mat.set_shader_parameter("rows", 8.0)
-	contacto_mat.set_shader_parameter("pie", ANIM_FEET / ANIM_CELL.y)
-	var ct := MeshInstance3D.new()
-	ct.mesh = quad_mesh
-	ct.transform = malva_quad.transform
-	ct.position += Vector3(0, -0.01, -0.02)
-	ct.material_override = contacto_mat
-	ct.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	ct.sorting_offset = -15.0
-	player.add_child(ct)
+	contacto_quad = MeshInstance3D.new()
+	contacto_quad.mesh = quad_mesh
+	contacto_quad.material_override = contacto_mat
+	contacto_quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	contacto_quad.sorting_offset = -15.0
+	player.add_child(contacto_quad)
+	_medida(ANIM_CELL, ANIM_FEET)
 	_set_anim("quieta", 0.0)
 	print("Animaciones de Malva: ", anims.keys(), " (", anims.values().map(func(d): return d.src), ")")
+
+var sombra_quad: MeshInstance3D
+var contacto_quad: MeshInstance3D
+var medida := []                 # [celda, pies] del cuadro que se ve
+# Los quads de Malva, su sombra y su contacto pasan a medir lo que mide la celda, con los pies siempre en el mismo punto
+func _medida(celda: Vector2, pies: float) -> void:
+	if medida == [celda, pies]:
+		return
+	medida = [celda, pies]
+	var px := MALVA_SCALE / ANIM_PX_PER_M
+	var pie := pies / celda.y
+	var pr := deg_to_rad(UPRIGHT_PITCH)
+	malva_quad.scale = Vector3(celda.x * px, celda.y * px, 1.0)
+	malva_quad.position = Vector3(0, cos(pr), -sin(pr)) * (pies - celda.y * 0.5) * px + Vector3(0, 0, 0.05)
+	contacto_quad.transform = malva_quad.transform
+	contacto_quad.position += Vector3(0, -0.01, -0.02)
+	var eje := LUZ * celda.y * px * SOMBRA_LARGO
+	sombra_quad.transform = Transform3D(Basis(Vector3(celda.x * px, 0, 0), eje, Vector3.UP), -LUZ * 0.06 - eje * (0.5 - pie) + Vector3(0, 0.03, 0))
+	for m: ShaderMaterial in [malva_mat, shadow_mat, contacto_mat]:
+		m.set_shader_parameter("pie", pie)
 
 var anim_row := 0
 var anim_prev := {"tex": null, "n": 1.0, "f": 0.0, "r": 0.0, "rows": 8.0, "e": 0.0}
 var fundido := 0.0
-const FUNDIDO_S := 0.09       # cambio de pose o de direccion
+const FUNDIDO_S := 0.13       # cambio de pose o de direccion
 var fundido_s := FUNDIDO_S
+# Donde esta la cabeza en cada cuadro (tools/gen_cabezas.py): x desde el centro, y hacia arriba desde los pies, en px del dibujo.
+# Al cambiar de pose los dos dibujos se inclinan hasta que sus cabezas coinciden: se ve una sola, que va de un sitio al otro.
+var cabezas := {}
+var cab := Vector2.ZERO           # la del cuadro actual
+var cab_antes := Vector2.ZERO     # la del cuadro que se funde
+var cab_desde := Vector2.ZERO     # donde se veia al empezar el cambio
+var cab_vista := Vector2.ZERO     # donde se ve ahora
+const CAB_LEJOS := 90.0           # mas que esto (rodar, acostarse) no es la misma postura: no se inclina
+
+func _cabeza(state: String, fila: int, f: int, espejo: bool) -> Vector2:
+	var h: Array = cabezas.get(state, [])
+	if fila >= h.size() or f >= (h[fila] as Array).size():
+		return Vector2.ZERO
+	var q: Array = h[fila][f]
+	return Vector2(-float(q[0]) if espejo else float(q[0]), float(q[1]))
+
+# el paso de una pose a la otra, en cada cuadro
+func _pasar_pose() -> void:
+	malva_mat.set_shader_parameter("b_mix", smoothstep(0.22, 0.78, fundido))
+	var lejos: bool = cab.distance_to(cab_desde) > CAB_LEJOS or cab == Vector2.ZERO or cab_desde == Vector2.ZERO
+	cab_vista = cab if fundido <= 0.0 or lejos else cab.lerp(cab_desde, smoothstep(0.0, 1.0, fundido))
+	var celda: Vector2 = medida[0]
+	var a := cab_vista - cab
+	var b := Vector2.ZERO if lejos else cab_vista - cab_antes
+	malva_mat.set_shader_parameter("cab_a", Vector2(a.x, -a.y) / celda)
+	malva_mat.set_shader_parameter("cab_b", Vector2(b.x, -b.y) / celda)
+	malva_mat.set_shader_parameter("cab_y", (cab_vista.y - 30.0) / celda.y)
+
+# cuanto se corre, en px de la celda (y hacia abajo), algo pegado a Malva a esa altura: Lentejo en el hombro, el pincel en la espalda.
+# De pie se compara con ella quieta: al correr el hombro va mas adelante y mas abajo.
+func corrida(alto: float) -> Vector2:
+	var base := cab
+	if anim_state in ["quieta", "mirar", "caminar", "correr"]:
+		base = _cabeza("quieta", anim_row, 0, false)
+	var d := (cab_vista - base) * clampf(alto / maxf(cab_vista.y - 30.0, 1.0), 0.0, 1.0)
+	return Vector2(d.x, -d.y)
 
 # Muestra el cuadro de la fase pedida. Entre cuadros mezcla: toda la transicion al respirar,
 # solo el ultimo tramo al caminar o correr (asi las piernas no se ven dobles).
@@ -703,6 +770,8 @@ func _cuadro(state: String, fila: int, f: int, sig: int, mezcla: float, espejo: 
 	var filas := float(d.get("rows", 8))
 	var r := float(fila)
 	var e := 1.0 if espejo else 0.0
+	var celda: Vector2 = d.get("celda", ANIM_CELL)
+	var pies: float = d.get("pies", ANIM_FEET)
 	if anim_prev.tex != null and (anim_prev.tex != d.tex or anim_prev.r != r and state != "libreta" or anim_prev.e != e):
 		malva_mat.set_shader_parameter("tex_b", anim_prev.tex)
 		malva_mat.set_shader_parameter("frames_b", anim_prev.n)
@@ -710,9 +779,17 @@ func _cuadro(state: String, fila: int, f: int, sig: int, mezcla: float, espejo: 
 		malva_mat.set_shader_parameter("row_b", anim_prev.r)
 		malva_mat.set_shader_parameter("rows_b", anim_prev.rows)
 		malva_mat.set_shader_parameter("flip_b", anim_prev.e)
+		# si la hoja anterior tiene otra medida de celda, donde cae cada punto en ella
+		var k: Vector2 = celda / (medida[0] as Vector2)
+		malva_mat.set_shader_parameter("b_uv", Vector4(k.x, k.y, 0.5 - 0.5 * k.x, medida[1] / medida[0].y - pies / celda.y * k.y))
+		cab_antes = cab
+		cab_desde = cab_vista
 		fundido = 1.0
-		fundido_s = 0.17 if state in ["quieta", "mirar"] or anim_state in ["quieta", "mirar"] else FUNDIDO_S     # pararse y arrancar, mas blando
+		# pararse y arrancar, mas blando; pelear, mas seco
+		fundido_s = 0.09 if state == "combate" else 0.18 if state in ["quieta", "mirar"] or anim_state in ["quieta", "mirar"] else FUNDIDO_S
 	anim_state = state
+	cab = _cabeza(state, fila, f, espejo)
+	_medida(celda, pies)
 	if anim_prev.tex != d.tex:
 		for m: ShaderMaterial in [malva_mat, shadow_mat, contacto_mat]:
 			m.set_shader_parameter("tex", d.tex)
@@ -1516,11 +1593,15 @@ func _make_ui() -> void:
 	add_child(ui)
 
 	hud = Label.new()
-	hud.position = Vector2(24, 18)
+	hud.add_theme_font_override("font", load("res://fonts/Caveat.ttf"))
 	hud.add_theme_color_override("font_color", Color("2b2622"))
-	hud.add_theme_font_size_override("font_size", 15)
-	hud.add_theme_color_override("font_outline_color", Color("f5f1e8", 0.85))
-	hud.add_theme_constant_override("outline_size", 6)
+	hud.add_theme_font_size_override("font_size", 21)
+	hud.add_theme_color_override("font_outline_color", Color("f5f1e8", 0.9))
+	hud.add_theme_constant_override("outline_size", 8)
+	hud.anchor_top = 1.0              # las teclas, abajo a la izquierda, y solo un rato
+	hud.anchor_bottom = 1.0
+	hud.offset_left = 26.0
+	hud.offset_top = -40.0
 	ui.add_child(hud)
 
 	# Lugares de la isla y minimapa en vivo
@@ -1537,6 +1618,8 @@ func _make_ui() -> void:
 	recoleccion.preparar_interfaz(ui)
 	necesidades = load("res://scripts/necesidades.gd").new()
 	necesidades.preparar(self, ui)
+	ficha = load("res://scripts/ficha_malva.gd").new()
+	ficha.preparar(self, ui)
 	var arriba := CanvasLayer.new()
 	arriba.layer = 18
 	add_child(arriba)
@@ -1554,7 +1637,7 @@ func _make_ui() -> void:
 	tarea.add_theme_font_size_override("font_size", 28)
 	tarea.add_theme_color_override("font_color", Color("2b2622"))
 	tarea.add_theme_color_override("font_outline_color", Color("f5f1e8"))
-	tarea.add_theme_constant_override("outline_size", 10)
+	tarea.add_theme_constant_override("outline_size", 14)
 	ui.add_child(tarea)
 
 # cada cosa fabricada cambia algo del juego
@@ -1839,9 +1922,11 @@ func _update_paint(force := false) -> void:
 	var move_dir := Vector2(c - last_cell) if last_cell != NINGUNA else Vector2.ZERO
 	last_cell = c
 	var cand: Array = []
-	for dz in range(-1, 2):
-		for dx in range(-1, 2):
+	for dz in range(-2, 2):              # hacia el norte se ve mas lejos
+		for dx in range(-2, 3):
 			var k := c + Vector2i(dx, dz)
+			if Vector2((k.x + 0.5) * PAINT_CELL - player.position.x, (k.y + 0.5) * PAINT_CELL - player.position.z).length() > PINTA_M:
+				continue
 			if k.x < PAINT0.x or k.y < PAINT0.y or k.x >= PAINT_GRID.x or k.y >= PAINT_GRID.y:
 				continue
 			if painted.has(k) or paint_queue.has(k):
@@ -1854,7 +1939,7 @@ func _update_paint(force := false) -> void:
 	for k in cand:
 		paint_queue.append(k)
 	# Si quedo atras una celda en la cola, se descarta: el pincel siempre trabaja adelante
-	paint_queue = paint_queue.filter(func(k): return absi(k.x - c.x) <= 1 and absi(k.y - c.y) <= 1)
+	paint_queue = paint_queue.filter(func(k): return absi(k.x - c.x) <= 2 and absi(k.y - c.y) <= 2)
 
 var _taken: Array = []
 
@@ -2098,7 +2183,7 @@ func _place_camera(k: float) -> void:
 	var lejos := Vector2(cam_pitch, cam_dist)
 	if leyendo:
 		# cerca, y corrida para que Malva quede en el espacio libre a la izquierda del libro
-		lejos = Vector2(48.0, 8.6)
+		lejos = Vector2(48.0, 12.5)
 		var pant := get_viewport().get_visible_rect().size
 		var ndc: float = agenda.libro_pos().x / pant.x - 1.0      # centro del espacio libre, de -1 a 1
 		target = player.position + Vector3(-ndc * lejos.y * tan(deg_to_rad(camera.fov * 0.5)) * pant.x / pant.y, 0.9, -0.2)
@@ -2106,15 +2191,16 @@ func _place_camera(k: float) -> void:
 		lejos = enfoque.lejos
 		target = enfoque.p + Vector3(0, 1.0, 0.8)      # deja sitio abajo para la ficha del dialogo
 	elif dialogos != null and dialogos.activa:
-		lejos = Vector2(50.0, 9.8)
-		target = player.position + Vector3(0, 0.9, 0.9)
+		lejos = Vector2(52.0, 16.0)
+		target = player.position + Vector3(0, 0.9, 1.3)
 	elif parajes != null and parajes.cuanto > 0.0:      # ante algo grande la vista se aleja sola, hasta que quepa
-		lejos.y += parajes.cuanto * 1.02
+		lejos.y = maxf(lejos.y, 18.0 + parajes.cuanto * 1.02)
 		target.z -= parajes.cuanto * 0.34
 	elif combate != null and combate.pelea > 0.0:         # peleando abre un poco, para ver quien viene
-		lejos.y += 1.6 * smoothstep(0.0, 1.0, combate.pelea)
+		lejos.y += 1.2 * smoothstep(0.0, 1.0, combate.pelea)
 	cam_target = target if cam_target == Vector3.INF else cam_target.lerp(target, k)
-	cam_lejos = lejos if k >= 1.0 else cam_lejos.lerp(lejos, k * 0.6)
+	# acercarse y alejarse va lento, y se frena al llegar: que se note el lugar, no la camara
+	cam_lejos = lejos if k >= 1.0 else cam_lejos.lerp(lejos, k * 0.36)
 	pr = deg_to_rad(cam_lejos.x)
 	camera.position = cam_target + Vector3(0, sin(pr), cos(pr)) * cam_lejos.y + (combate.sacude(get_process_delta_time()) if combate != null else Vector3.ZERO)
 	camera.rotation = Vector3(-pr, 0, 0)
@@ -2215,7 +2301,7 @@ func _process(delta: float) -> void:
 	else:
 		var dir2: Vector2 = controles.direccion()
 		move = Vector3(dir2.x, 0, dir2.y)
-		running = controles.corriendo()
+		running = controles.corriendo() and combate.puede_correr()
 	controles.con_pincel = combate.tiene
 	controles.con_giro = combate.tiene and habilidades.tiene("salpicon")
 	controles.mostrar(not in_menu and not en_escena, agenda.is_open)
@@ -2228,6 +2314,7 @@ func _process(delta: float) -> void:
 	_move_player(move, delta)
 	cielo.avanzar(delta, pausado)
 	necesidades.avanzar(delta, pausado)
+	ficha.avanzar(delta, pausado)
 	_update_fauna(delta)
 	_update_fox(delta)
 	_update_luces(delta)
@@ -2286,13 +2373,21 @@ func _process(delta: float) -> void:
 			tarea.modulate.a = 0.0
 			create_tween().tween_property(tarea, "modulate:a", 0.9, 0.6)
 		tarea.text = toca
+	tarea.position.y = lerpf(tarea.position.y, 126.0 if necesidades.con_ficha else 24.0, 1.0 - exp(-6.0 * delta))
 	if ver_fps:
 		hud.text = "FPS %d   3D al %d%%   Tramos %d   Vel %.1f m/s" % [Engine.get_frames_per_second(), roundi(get_viewport().scaling_3d_scale * 100.0), loaded.size(), vel.length()]
 	elif controles.tactil or agenda.is_open or en_escena or not historia.con_libreta:
 		hud.text = ""
 	else:
 		var pinta := "   J: pintar   K: rodar" + ("   R: giro" if controles.con_giro else "") if combate.tiene else ""
-		hud.text = "WASD: mover   Shift: correr   E: usar   F: comer%s   Tab: agenda   C: vista (%s)" % [pinta, view_names[view_index]]
+		var teclas := "WASD: mover   Shift: correr   E: usar   F: comer%s   Tab: agenda   C: vista (%s)" % [pinta, view_names[view_index]]
+		hud.text = teclas
+		if teclas != teclas_ya:        # cambia al ganar el pincel, aprender el giro o cambiar de vista: vuelve a mostrarse
+			teclas_ya = teclas
+			teclas_t = 22.0
+		if not dialogos.tira.visible:  # un pensamiento va en el mismo sitio: esperan a que termine
+			teclas_t -= delta
+	hud.modulate.a = 1.0 if ver_fps else 0.0 if dialogos.tira.visible else clampf(teclas_t, 0.0, 0.85)
 
 # Las 4 plantas que brillan mas cercanas tinen a Malva y al zorro
 func _update_luces(delta: float) -> void:
@@ -2421,14 +2516,14 @@ func _move_animated(spd: float, _k: float, delta: float) -> void:
 		libreta_f = -1.0
 		step_phase = TAU * 0.30
 		idle_t = 0.01
-		malva_mat.set_shader_parameter("b_mix", fundido)
+		_pasar_pose()
 		player_model.rotation.z = lerpf(player_model.rotation.z, 0.0, 1.0 - exp(-14.0 * delta))
 		return
 	if gestos.activo() and (gestos.traba or spd < 0.4) and libreta_f < 0.0 and not leyendo:
 		gestos.mover(delta)
 		step_phase = TAU * 0.30
 		idle_t = 0.01
-		malva_mat.set_shader_parameter("b_mix", fundido)
+		_pasar_pose()
 		player_model.rotation.z = lerpf(player_model.rotation.z, 0.0, 1.0 - exp(-9.0 * delta))
 		return
 	if gestos.activo():
@@ -2463,7 +2558,7 @@ func _move_animated(spd: float, _k: float, delta: float) -> void:
 			_set_anim("quieta", idle_t / vuelta_quieta_s)
 		else:
 			_cuadro("mirar", anim_row, lado, lado, 0.0, false)
-	malva_mat.set_shader_parameter("b_mix", fundido)
+	_pasar_pose()
 	# Leve inclinacion hacia donde va; al arrancar se echa adelante y al frenar, atras
 	var inclina := -vel.x / (walk_speed * run_mult) * 0.05 - clampf(acel.x * 0.0022, -0.05, 0.05)
 	player_model.rotation.z = lerpf(player_model.rotation.z, inclina, 1.0 - exp(-9.0 * delta))

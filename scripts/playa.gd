@@ -69,12 +69,12 @@ func lugares_fijos() -> void:
 	# ---- restos del naufragio
 	var n := NAUFRAGIO
 	_aguada(n + Vector3(-3, 0, -2), Vector2(13, 7), Color("d9c08e"), rng)
-	_cosa("barco", n + Vector3(-3.4, 0, 0.9), 7.6, [[-3.1, -0.6, 1.2, 1.2, -0.5], [1.2, -0.5, 0.9, 3.2, -0.45]])
+	_cosa("barco", n + Vector3(-3.4, 0, 0.9), 6.2, [[-2.7, -0.8, 1.0, 2.3, -0.8], [3.6, -0.45, 0.7, 4.4, -0.35], [-4.6, -0.25, 0.4]])
 	_cosa("cajas", n + Vector3(3.6, 0, -1.4), 1.9, [[-0.6, -0.2, 0.65, 0.7, -0.2]])
 	_cosa("deriva_1", n + Vector3(-6.0, 0, 4.6), 1.15, [[-0.8, 0, 0.35, 0.8, 0]], false, "deriva")
 	_cosa("maleta", MALETA, 1.0, [[0, -0.1, 0.45]])
 	for q: Array in [["rama", -0.6, 5.2], ["rama", 5.9, 1.0], ["rama", 2.0, -3.4], ["rama", -7.0, 2.6], ["piedra", -4.2, 6.6], ["piedra", 7.4, 2.8],
-			["tela", 1.9, 1.5], ["tela", -6.8, -0.4], ["tela", 5.4, -2.2], ["tela", -2.6, 3.0], ["concha", 3.0, 8.0]]:
+			["tela", 1.9, 1.5], ["tela", -5.4, 6.4], ["tela", 5.4, -2.2], ["tela", -2.6, 3.0], ["concha", 3.0, 8.0]]:
 		main.recoleccion.poner(q[0], fijos, n + Vector3(q[1], 0, q[2]))
 	main.fisica.poner("barril", n + Vector3(7.0, 0, -0.6))
 	main.fisica.poner("cajon", n + Vector3(-1.2, 0, 6.2))

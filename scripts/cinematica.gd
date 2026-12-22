@@ -174,9 +174,14 @@ func _nueva() -> void:
 	escena.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	lienzo.add_child(escena)
 
+# si existe arte/cine_<nombre>.png, se usa esa en vez de la de textures/cine/
+func _pintura(ruta: String) -> Texture2D:
+	var propia := "res://arte/cine_%s" % ruta.get_file()
+	return load(propia if ruta.begins_with("res://textures/cine/") and ResourceLoader.exists(propia) else ruta) as Texture2D
+
 func _img(ruta: String, pos: Vector2, alto: float, padre: Node = null) -> Sprite2D:
 	var s := Sprite2D.new()
-	s.texture = Lugares.con_mipmaps(load(ruta))
+	s.texture = Lugares.con_mipmaps(_pintura(ruta))
 	s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	s.position = pos
 	s.scale = Vector2.ONE * alto / s.texture.get_height()
@@ -186,7 +191,7 @@ func _img(ruta: String, pos: Vector2, alto: float, padre: Node = null) -> Sprite
 # franja de mar que corre sin fin
 func _ola(nombre: String, y: float, escala: float, vel: float, sube: float, fase: float) -> Sprite2D:
 	var s := Sprite2D.new()
-	s.texture = load("res://textures/cine/%s.png" % nombre)
+	s.texture = _pintura("res://textures/cine/%s.png" % nombre)
 	s.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	s.region_enabled = true
 	s.centered = false
@@ -273,14 +278,39 @@ func _luz(pos: Vector2, r: float, color: Color) -> Sprite2D:
 func _viaje() -> Array:
 	b_saltar.visible = true
 	return [
-		[0.2, _v_charla], [9.4, func() -> void: _tapa()],
-		[10.4, _v_calma], [18.8, func() -> void: _tapa()],
-		[19.8, _v_tormenta], [29.8, _v_luz],
-		[39.3, func() -> void: _tapa(2.2, Color("2c1742"), Vector2(0.5, 0.62), true)],
-		[41.8, _v_blanco],
-		[45.6, _v_isla], [53.4, func() -> void: _tapa(1.1)],
-		[54.6, _terminar],
+		[0.2, _v_charla],
+		[0.5, _di("Me llamo Malva. Soy botánica. Creo en lo que se puede demostrar.", 5.0)],
+		[5.7, _di("Me invitaron a dar una charla al otro lado del mar.", 4.0)],
+		[9.8, func() -> void: _tapa()],
+		[10.8, _v_laminas],
+		[11.2, _di("«Toda planta tiene una explicación». Trata de tres plantas de cuento.", 5.2)],
+		[16.6, _di("La raíz que grita al arrancarla: es aire que se escapa.", 4.4)],
+		[21.2, _di("El árbol que sangra: es savia roja. Y no sale de la ropa.", 4.4)],
+		[25.8, _di("Y la flor que se enciende si le hablas. Esa no existe.", 4.4)],
+		[30.4, _di("Once años buscándola. Por eso estoy tan segura.", 4.2)],
+		[34.8, func() -> void: _tapa()],
+		[35.8, _v_calma],
+		[36.2, _di("Tres días a bordo de La Certeza. Le ensayé la charla al cocinero. Se durmió.", 5.4)],
+		[41.8, _di("Mar en calma. Nada que anotar.", 3.2)],
+		[45.2, func() -> void: _tapa()],
+		[46.2, _v_tormenta],
+		[46.4, _di("Al cuarto día, el mar cambió de opinión.", 3.9)],
+		[50.5, _di("El capitán dijo que esa nube no estaba en la carta.", 4.2)],
+		[54.9, _v_luz],
+		[55.6, _di("Entonces vi una luz bajo el agua. Morada.", 3.8)],
+		[59.6, _di("Grité. Y la luz creció.", 2.8)],
+		[62.6, _di("Eso no tiene explicación.", 3.0)],
+		[65.4, func() -> void: _tapa(2.2, Color("2c1742"), Vector2(0.5, 0.62), true)],
+		[67.9, _v_blanco],
+		[71.7, _v_isla],
+		[72.4, _di("El mar me dejó en otra parte.", 3.4)],
+		[76.0, _di("No sale en ningún mapa. Y yo perdí los míos.", 4.0)],
+		[80.2, func() -> void: _tapa(1.1)],
+		[81.4, _terminar],
 	]
+
+func _di(s: String, seg: float) -> Callable:
+	return func() -> void: _frase(s, seg)
 
 func _v_charla() -> void:
 	_nueva()
@@ -312,7 +342,53 @@ func _v_charla() -> void:
 		b.rotation = sin(k * 0.8) * 0.012)
 	_pinta(Vector2(0.68, 0.5))
 	main._sfx("pagina")
-	_frase("Iba a dar una charla de botánica. Solo hechos, nada de cuentos.", 8.4)
+
+# los papeles de la charla: tres plantas de cuento y su explicacion. La tercera es la que despues se enciende en la isla
+func _v_laminas() -> void:
+	_nueva()
+	agua.set_shader_parameter("tiembla", 0.4)
+	_hoja_de_libreta()
+	_escrito("Toda planta tiene una explicación", Vector2(100, 52), 60, 0.3, 0.0, INK, titulo)
+	var rojo := Color("b8382c")
+	var gris := Color(INK, 0.8)
+	_boceto("res://textures/cine/lamina_raiz.png", Vector2(236, 350), 300, 4.4)
+	_escrito("1. La raíz que grita", Vector2(108, 146), 38, 4.6, -0.02)
+	_escrito("aire que se escapa", Vector2(120, 514), 34, 7.4, -0.01, gris)
+	_boceto("res://textures/cine/lamina_sangra.png", Vector2(632, 350), 310, 9.0)
+	_escrito("2. El árbol que sangra", Vector2(500, 140), 38, 9.2, 0.01)
+	_escrito("savia roja. Mancha", Vector2(510, 510), 34, 12.0, 0.01, gris)
+	_boceto("res://arte/brillo_1.png", Vector2(1016, 344), 270, 13.6, false)
+	_escrito("3. La flor que te oye", Vector2(886, 146), 38, 13.8, -0.01)
+	_escrito("NO EXISTE", Vector2(916, 494), 66, 17.0, -0.05, rojo, titulo)
+	# dos visto buenos y una tachadura, a mano
+	var marcas := Control.new()
+	marcas.size = BASE
+	marcas.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	escena.add_child(marcas)
+	var trazos: Array = [
+		[8.6, PackedVector2Array([Vector2(372, 528), Vector2(386, 548), Vector2(420, 498)]), INK],
+		[13.0, PackedVector2Array([Vector2(762, 528), Vector2(776, 548), Vector2(810, 498)]), INK],
+		[18.0, PackedVector2Array([Vector2(916, 240), Vector2(990, 322), Vector2(1122, 462)]), rojo],
+		[18.5, PackedVector2Array([Vector2(1116, 234), Vector2(1036, 330), Vector2(922, 458)]), rojo],
+	]
+	var t0 := t
+	marcas.draw.connect(func() -> void:
+		for q: Array in trazos:
+			var u := clampf((t - t0 - float(q[0])) / 0.45, 0.0, 1.0)
+			var p: PackedVector2Array = q[1]
+			if u <= 0.0:
+				continue
+			var hecho := PackedVector2Array([p[0]])
+			for i in range(1, p.size()):
+				var k := clampf(u * (p.size() - 1) - (i - 1), 0.0, 1.0)
+				if k > 0.0:
+					hecho.append(p[i - 1].lerp(p[i], k))
+			if hecho.size() > 1:
+				marcas.draw_polyline(hecho, Color(q[2], 0.9), 4.6, true))
+	mueve.append(func(_tt: float, _d: float) -> void: marcas.queue_redraw())
+	_seco()
+	_destapa(1.3, Vector2(0.3, 0.3))
+	main._sfx("pagina")
 
 # bocanadas que salen de la chimenea, se abren y se van con el viento
 func _humo(barco: Sprite2D, n: int) -> void:
@@ -329,6 +405,7 @@ func _humo(barco: Sprite2D, n: int) -> void:
 
 func _v_calma() -> void:
 	_nueva()
+	agua.set_shader_parameter("tiembla", 1.0)
 	var cielo := _img("res://textures/cine/cielo_calma.png", Vector2(640, 345), 780)
 	_ola("ola_1", 372, 0.8, 16, 5, 0.0)
 	var b := _img("res://textures/cine/barco.png", Vector2(560, 320), 330)
@@ -343,7 +420,6 @@ func _v_calma() -> void:
 		b.rotation = sin(k * 0.95 + 0.5) * 0.028)
 	_pinta(Vector2(0.4, 0.45))
 	main._sfx("pagina")
-	_frase("Tres días de barco. Mar en calma. Nada que anotar.", 7.4)
 
 func _mar_bravo(oscuro: float) -> Sprite2D:
 	_nueva()
@@ -402,7 +478,6 @@ func _v_tormenta() -> void:
 	lluvia_s.volume_db = -11.0
 	lluvia_s.play()
 	_pinta(Vector2(0.5, 0.2), 0.7, 1.7)
-	_frase("Al cuarto día, el mar cambió de opinión.", 8.0)
 
 func _v_luz() -> void:
 	var b := _mar_bravo(1.0)
@@ -433,7 +508,6 @@ func _v_luz() -> void:
 	_seco()
 	tapa.set_shader_parameter("p", 0.0)
 	create_tween().tween_property(lluvia_s, "volume_db", -26.0, 6.0)
-	_frase("Había una luz bajo el agua. Morada. Eso no tiene explicación.", 8.6)
 
 func _v_blanco() -> void:
 	lluvia_s.stop()
@@ -488,7 +562,6 @@ func _v_isla() -> void:
 				plantas[i][1].modulate.a = smoothstep(2.6, 4.6, k) * (0.34 + 0.08 * sin(k * 1.6 + i)))
 	_pinta(Vector2(0.45, 0.55), 1.8, 3.6)
 	main._sfx("mapa_pinta")
-	_frase("El mar me dejó en otra parte. No sale en ningún mapa.", 7.0)
 
 # ---------- unos meses despues ----------
 func _meses() -> Array:

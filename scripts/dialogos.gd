@@ -28,6 +28,7 @@ var t_letras := 0.0
 
 # conversacion
 var activa := false
+var aunque_escena := false          # los pensamientos salen tambien durante una escena
 var ficha: Control
 var retrato: TextureRect
 var nombre: Label
@@ -200,7 +201,7 @@ func pensando() -> bool:
 	return t_queda > 0.0 or not cola.is_empty()
 
 func _process(delta: float) -> void:
-	var puede: bool = not activa and not main.in_menu and not main.agenda.is_open and not main.en_escena
+	var puede: bool = not activa and not main.in_menu and not main.agenda.is_open and (aunque_escena or not main.en_escena)
 	if t_queda <= 0.0 and not cola.is_empty() and puede:
 		var p: Array = cola.pop_front()
 		t_quien = p[2] if p.size() > 2 else "malva"

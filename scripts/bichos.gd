@@ -39,7 +39,7 @@ func _init(m: Node) -> void:
 
 func _nace(b: Dictionary) -> void:
 	var a := randf() * TAU
-	var p: Vector3 = main.player.position + Vector3(cos(a) * randf_range(13.0, 17.0), 0, sin(a) * randf_range(10.0, 14.0))
+	var p: Vector3 = main.player.position + Vector3(cos(a) * randf_range(17.0, 20.0), 0, sin(a) * randf_range(13.5, 17.0))
 	if p.x < main.DESDE.x + 3.0 or p.z < main.DESDE.y + 3.0 or p.x > main.DESDE.x + main.MUNDO.x - 3.0 or p.z > main.DESDE.y + main.MUNDO.y - 3.0:
 		return
 	var c := 16.0 if Terreno.viejo(p) else Terreno.costa(p)
@@ -103,7 +103,7 @@ func mover(delta: float) -> void:
 			continue
 		var d: Vector3 = b.n.position - yo
 		d.y = 0.0
-		if d.length() > 23.0:
+		if d.length() > 27.0:
 			_quitar(b)
 			continue
 		b.te += delta

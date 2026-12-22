@@ -19,13 +19,15 @@ Lista de tareas para Gemini, según el planteamiento del juego (PDF del 16 de di
 ## 1. Malva, ropa de llegada
 Prompts en `PROMPTS_GEMINI.md`, sección 1.
 
+Mientras llegan, `tools/tinta_malva.py` redibuja las tiras actuales en tinta y acuarela, con la cabeza más grande. Sirven de guía de proporción y de color: adjunta a Gemini un cuadro de `arte/malva_quieta.png` junto a la hoja de personaje.
+
 - [ ] `quieta`, 8 cuadros, 5 direcciones
 - [ ] `caminar`, 12 cuadros, 5 direcciones
-- [ ] `correr`, 8 cuadros, 5 direcciones
+- [ ] `correr`, 8 cuadros, 5 direcciones. La cabeza, del mismo tamaño que en `quieta` y `caminar`
 
 Para el tutorial, más adelante:
-- [ ] `despertar`: se levanta de la arena (10 cuadros, solo `abajo`)
-- [ ] `recolectar`: se agacha y tira de una planta (8 cuadros, 5 direcciones). **Ya hace falta:** hoy el código solo la inclina un poco
+- [ ] `despertar`: se levanta de la arena (10 cuadros, solo `abajo`). Hoy hay una provisional de 40 cuadros, de lado: `textures/anim/malva_orilla.png`
+- [ ] `recolectar`: se agacha y tira de una planta (8 cuadros, 5 direcciones). Hoy hay una provisional, de lado, en `textures/anim/malva_gestos.png`
 - [ ] `libreta`: saca la libreta del bolso, la abre y lee (10 cuadros, solo `abajo`). Hoy hay una provisional hecha con recortes; el orden de los cuadros está en `PROMPTS_GEMINI.md`, sección 10
 - [ ] `escribir`: anota en la libreta (8 cuadros, solo `abajo`)
 - [ ] `golpe`: recibe un golpe y se recupera (6 cuadros, 5 direcciones)

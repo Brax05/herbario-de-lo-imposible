@@ -37,6 +37,8 @@ void fragment() {
 	o = sobre(o, frio, m.b * 0.38);
 	o = sobre(o, paper, smoothstep(0.35, 0.65, m.r));
 	vec4 s = texture(splat_tex, uv);
-	o = sobre(o, s.rgb, s.a * 0.9);
+	// sin gotas donde va la ficha de Malva
+	float ficha = (1.0 - smoothstep(0.26, 0.34, uv.x * aspecto / 1.778)) * (1.0 - smoothstep(0.23, 0.30, uv.y));
+	o = sobre(o, s.rgb, s.a * 0.9 * (1.0 - ficha));
 	COLOR = o;
 }

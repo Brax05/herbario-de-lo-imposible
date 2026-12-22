@@ -15,6 +15,12 @@ const REMOLINO := {"fila": "remolino", "t": [0.07, 0.09, 0.05, 0.05, 0.05, 0.05,
 const RUEDA_S := 0.50
 const RUEDA_M := 3.1
 const RUEDA_ESPERA := 0.75
+# Aliento: cuanto gasta cada cosa (1 = todo). Golpear siempre se puede, aunque no quede
+const CORRER_S := 20.0            # segundos corriendo sin parar
+const GASTA := {"rueda": 0.22, "golpe": 0.05, "fuerte": 0.10, "remolino": 0.20}
+const VUELVE_QUIETA := 3.0        # segundos en llenarse, quieta y caminando
+const VUELVE_ANDANDO := 5.0
+const REPUESTA := 0.30            # con esto ya puede correr y rodar otra vez
 const REMOLINO_ESPERA := 9.0
 const LARGO := 1.06               # metros del pincel
 const AGARRE := 0.42              # donde lo toma, de la cola a la punta
@@ -25,6 +31,10 @@ var main: Node
 var poses := {}
 var tiene := false                # ya encontro el pincel
 var vida := 5.0
+var aliento := 1.0                # 0 a 1: correr, rodar y golpear lo gastan; vuelve solo
+var sin_aliento := false          # se quedo en cero: no corre ni rueda hasta recuperar un poco
+var niega := 0.0                  # 1 cuando pide algo para lo que no le alcanza (la ficha lo muestra)
+var respira_t := 0.0              # espera antes de empezar a recuperar
 var accion := ""                  # "", golpe, rueda, dolor, frena
 var g := {}                       # el golpe en curso
 var f := 0                        # cuadro
@@ -126,7 +136,12 @@ func _atender() -> void:
 		"rueda":
 			# corta cualquier golpe, salvo el instante en que pega
 			if rueda_t <= 0.0 and accion != "rueda" and not (accion == "golpe" and f >= g.pega[0] and f <= g.pega[1]):
-				_rodar()
+				if sin_aliento:
+					pedido = ""
+					niega = 1.0
+					main._sfx("frena")
+				else:
+					_rodar()
 		"golpe":
 			if accion in ["", "frena"] or accion == "golpe" and f >= g.corta or accion == "rueda" and f >= 6:
 				_golpear(GOLPES[combo % 3])
@@ -143,6 +158,7 @@ func _quiere() -> Vector3:
 
 func _golpear(cual: Dictionary) -> void:
 	g = cual
+	gastar(GASTA.remolino if cual == REMOLINO else GASTA.fuerte if cual.has("fuerte") else GASTA.golpe)
 	accion = "golpe"
 	pedido = ""
 	f = 0
@@ -167,7 +183,39 @@ func _golpear(cual: Dictionary) -> void:
 	imp = main.vel * 0.35
 	main._sfx(g.sfx)
 
+# ---------- el aliento ----------
+func gastar(n: float) -> void:
+	aliento = maxf(0.0, aliento - n * (0.7 if main.habilidades.tiene("pies_ligeros") else 1.0))
+	respira_t = 0.55
+	if aliento <= 0.0 and not sin_aliento:
+		sin_aliento = true
+		respira_t = 0.8
+		main.historia.una_vez("sin_aliento")
+
+func respirar(n: float) -> void:
+	aliento = minf(1.0, aliento + n)
+
+# main.gd pregunta esto antes de dejarla correr
+func puede_correr() -> bool:
+	return not sin_aliento
+
+func _respirar(delta: float) -> void:
+	niega = maxf(0.0, niega - delta * 2.5)
+	var v: float = main.vel.length()
+	if main.running and accion == "" and v > main.walk_speed * 1.1:
+		gastar(delta / CORRER_S)
+		return
+	respira_t -= delta
+	if respira_t > 0.0 or accion != "":
+		return
+	var n: Node = main.necesidades
+	var mal: float = 0.5 if n.visibles and minf(n.hambre, n.sed) <= 0.0 else 1.0
+	respirar(delta * mal / (VUELVE_QUIETA if v < 0.3 else VUELVE_ANDANDO))
+	if aliento >= REPUESTA:
+		sin_aliento = false
+
 func _rodar() -> void:
+	gastar(GASTA.rueda)
 	accion = "rueda"
 	pedido = ""
 	f = 0
@@ -202,6 +250,7 @@ func mover(delta: float, pausado: bool) -> void:
 		_mover_restos(delta)
 		return
 	_mover_restos(delta)
+	_respirar(delta)
 	pausa = maxf(0.0, pausa - delta)
 	rueda_t = maxf(0.0, rueda_t - delta)
 	remolino_t = maxf(0.0, remolino_t - delta)
@@ -411,6 +460,8 @@ func _desmayo() -> void:
 	main.enemigos.limpiar()
 	main.llevar_a(seguro if seguro != Vector3.INF else main.player.position)
 	vida = ceilf(vida_max() * 0.5)
+	aliento = 1.0
+	sin_aliento = false
 	pelea = 0.0
 	main.gestos.hacer(main.gestos.DESPERTAR, Vector3.INF, true, func() -> void:
 		main.en_escena = false
@@ -480,7 +531,7 @@ const EN_GESTO := {"agachar": [22, 50, 34], "beber": [20, 54, 38], "apoyar": [5,
 var g_pincel := 0.0
 func seguir_mano() -> void:
 	var gesto: String = main.gestos.actual()
-	var de_gesto: bool = main.anim_state == "gestos"
+	var de_gesto: bool = main.anim_state in ["gestos", "dormir", "orilla"]
 	pincel.visible = tiene and main.anim_state != "libreta" and accion != "rueda" and (not de_gesto or EN_GESTO.has(gesto))
 	if not pincel.visible:
 		return
@@ -514,8 +565,10 @@ func seguir_mano() -> void:
 				x = 224.0 - x
 				giro = 180.0 - giro
 		elif main.anim_state in ["caminar", "correr"]:
-			y += (absf(sin(main.step_phase)) - 0.5) * (5.0 if main.corre else 2.2)
 			giro += sin(main.step_phase) * (3.0 if main.corre else 1.3)
+	var va: Vector2 = main.corrida(main.ANIM_FEET - y)
+	x += va.x
+	y += va.y
 	var m: float = main.MALVA_SCALE / main.ANIM_PX_PER_M
 	var pr := deg_to_rad(main.UPRIGHT_PITCH)
 	var arriba := Vector3(0, cos(pr), -sin(pr))

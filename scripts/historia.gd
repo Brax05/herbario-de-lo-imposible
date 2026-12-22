@@ -74,9 +74,12 @@ func una_vez(id: String) -> void:
 # ---------- comienzo ----------
 func nueva_partida() -> void:
 	con_libreta = false
+	main.combate.tiene = false
 	paso = "camina"
 	main.necesidades.visibles = false
+	main.necesidades.con_ficha = false
 	main.player.position = main.INICIO
+	main.poner_orilla(true)
 	main.cine.jugar("viaje", _despertar)
 
 func _despertar() -> void:
@@ -84,24 +87,42 @@ func _despertar() -> void:
 	main.cielo.poner_hora(0.05)
 	main.cielo.cambiar("despejado", 200.0)
 	main.llevar_a(main.INICIO)
-	main.view_index = 1           # de cerca, como pide el documento para el tutorial
+	main.view_index = 1           # de cerca mientras despierta; al ponerse de pie la vista se abre (_mostrar_paso)
 	main._apply_view(true)
-	main.gestos.hacer(main.gestos.DORMIDA)
+	main.gestos.hacer(main.gestos.TIRADA)
 	main.music.volume_db = -40.0
 	main.music.play()
 	create_tween().tween_property(main.music, "volume_db", -13.0, 4.0)
+	# la pagina se abre sobre el naufragio y la vista baja, despacio, hasta ella
+	var barco := {"p": main.playa.NAUFRAGIO + Vector3(-2.2, 0, -1.6), "lejos": Vector2(44.0, 20.0)}
+	main.enfoque = barco
+	main._place_camera(1.0)
 	await main.cine.abrir(2.4)
-	await get_tree().create_timer(0.8).timeout
-	main.gestos.hacer(main.gestos.DESPERTAR, Vector3.INF, true, func() -> void:
+	await get_tree().create_timer(1.0).timeout
+	var cerca := {"p": main.INICIO + Vector3(0, 0, -2.0), "lejos": Vector2(main.cam_pitch, main.cam_dist)}
+	var tw := create_tween()
+	tw.tween_method(func(k: float) -> void:
+		main.enfoque = {"p": barco.p.lerp(cerca.p, k), "lejos": barco.lejos.lerp(cerca.lejos, k)}, 0.0, 1.0, 3.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	await tw.finished
+	main.enfoque = {}
+	await get_tree().create_timer(0.5).timeout
+	main.dialogos.aunque_escena = true           # habla mientras se levanta
+	for p: String in ["despierta_1", "despierta_2", "despierta_3"]:
+		main.dialogos.pensar(p)
+	main.gestos.hacer(main.gestos.VOLVER, Vector3.INF, true, func() -> void:
 		main.en_escena = false
-		for p: String in ["despierta_1", "despierta_2", "despierta_3"]:
+		main.dialogos.aunque_escena = false
+		for p: String in ["despierta_4", "despierta_5", "despierta_6"]:
 			main.dialogos.pensar(p)
-		ir("camina"))
+		ir("camina")
+		await get_tree().create_timer(2.0).timeout
+		main.poner_orilla(false))                # esa hoja no se vuelve a usar
 
 # deja todo como si el tutorial ya se hubiera jugado
 func sin_tutorial(nuevo := "libre") -> void:
 	con_libreta = true
 	main.necesidades.visibles = true
+	main.necesidades.con_ficha = true
 	main.playa.construir("fogata", true)
 	main.playa.construir("refugio", true)
 	paso = nuevo
@@ -116,6 +137,8 @@ func ir(p: String) -> void:
 	marca = Vector3.INF
 	_mostrar_paso()
 	main.partida.pronto()
+	if p == "corre":
+		main.necesidades.con_ficha = true     # su cara, la vida y el aliento: lo que se gasta al correr
 	match p:
 		"junta":
 			main.dialogos.pensar("junta")
@@ -140,7 +163,7 @@ func _mostrar_paso() -> void:
 	var tuto := en_tutorial()
 	b_saltar.visible = tuto
 	main.controles.sin_agenda = not con_libreta
-	main.view_index = 1 if tuto and numero() < numero("agua") else 0
+	main.view_index = 0
 	main._apply_view()
 	var p: RefCounted = main.playa
 	p.silueta("fogata", paso == "fogata")
@@ -226,6 +249,7 @@ func meta() -> String:
 
 # ---------- en vivo ----------
 func avanzar(delta: float) -> void:
+	b_saltar.position.y = main.tarea.position.y + 38.0       # debajo de lo que toca hacer
 	b_saltar.visible = en_tutorial() and not main.in_menu and not main.en_escena and not main.agenda.is_open
 	if main.in_menu or main.en_escena:
 		return
@@ -311,7 +335,7 @@ func _flores(yo: Vector3) -> void:
 	if flores_n == 0 and yo.distance_to(f) < 4.5:
 		flores_n = 1
 		t = 0.0
-		for p: String in ["flores_1", "flores_2", "flores_3", "flores_4"]:
+		for p: String in ["flores_1", "flores_2", "flores_3", "flores_5", "flores_4"]:
 			main.dialogos.pensar(p)
 	if flores_n > 0:
 		marca = Vector3.INF
@@ -360,6 +384,7 @@ func duerme() -> bool:
 func _meses() -> void:
 	con_libreta = true
 	main.necesidades.visibles = true
+	main.necesidades.con_ficha = true
 	main.en_escena = true
 	await main.fundir(1.0, 0.9, Color("f5f1e8"))
 	main.cine.jugar("meses", _despues)
@@ -395,7 +420,7 @@ func _despues() -> void:
 	main.dialogos.pensar("meses_1")
 
 func _hablar_lentejo() -> void:
-	main.enfoque = {"p": main.RUIN_POS + Vector3(0.2, 0, 0.0), "lejos": Vector2(53.0, 14.5)}
+	main.enfoque = {"p": main.RUIN_POS + Vector3(0.2, 0, 0.0), "lejos": Vector2(53.0, 18.5)}
 	main.dialogos.charla("lentejo", func() -> void:
 		main.enfoque = {}
 		main.cielo.cambiar("lluvia", 25.0)

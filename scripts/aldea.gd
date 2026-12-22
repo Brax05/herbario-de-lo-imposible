@@ -281,7 +281,7 @@ func _hablar(q: String) -> void:
 				id = "desconfia"
 				_prestar_voz(id, q)
 	var medio: Vector3 = (z[q].n.position + main.player.position) * 0.5
-	main.enfoque = {"p": medio, "lejos": Vector2(54.0, 14.5)}
+	main.enfoque = {"p": medio, "lejos": Vector2(54.0, 18.5)}
 	d.charla(id, func() -> void: main.enfoque = {})
 
 # las mismas frases de desconfianza, en boca de cualquiera
@@ -341,7 +341,7 @@ func _acciones_jabali() -> void:
 	r.quitar_accion("jabali")
 	if main.historia.paso == "puente" and jabali_estado == "duerme":
 		r.accion({"id": "jabali", "nodo": jabali, "r": 4.6, "alto": 3.0, "verbo": "Mirar", "nombre": "¿una loma?" if not main.historia.dichos.has("jabali") else "al jabalí", "hacer": func() -> void:
-			main.enfoque = {"p": PUENTE + Vector3(-2, 0, 0), "lejos": Vector2(54.0, 16.5)}
+			main.enfoque = {"p": PUENTE + Vector3(-2, 0, 0), "lejos": Vector2(54.0, 21.0)}
 			main.dialogos.charla("jabali_otra" if main.historia.dichos.has("jabali") else "jabali", func() -> void:
 				main.enfoque = {}
 				main.historia.dichos["jabali"] = true
@@ -372,7 +372,7 @@ func _despertar() -> void:
 	main.en_escena = true
 	main.recoleccion.quitar_accion("jabali")
 	var arbol: SceneTree = main.get_tree()
-	main.enfoque = {"p": PUENTE + Vector3(-7, 0, 4), "lejos": Vector2(55.0, 20.0)}
+	main.enfoque = {"p": PUENTE + Vector3(-7, 0, 4), "lejos": Vector2(55.0, 25.0)}
 	await arbol.create_timer(1.1).timeout
 	main.golpe_sfx(0.9, 0.7)
 	main.sacudir(jabali_mi, 1.2)

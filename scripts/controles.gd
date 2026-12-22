@@ -119,7 +119,8 @@ func _boton(accion: String, texto: String, margen: Vector2, escala := 1.0) -> To
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.add_theme_color_override("font_color", INK)
-	l.add_theme_font_size_override("font_size", 18)
+	l.add_theme_font_override("font", load("res://fonts/Caveat.ttf"))
+	l.add_theme_font_size_override("font_size", 27)
 	p.add_child(l)
 	b.scale = Vector2.ONE * escala
 	botones.append([b, margen])

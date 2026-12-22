@@ -80,16 +80,26 @@ F5 y F6 solo funcionan al ejecutar desde Godot. Al usarlas, el juego guarda la p
 
 <table>
 <tr>
-<td width="25%"><img src="docs/capturas/cine_charla.jpg" alt="Malva camino a su charla, con maleta y papeles"></td>
-<td width="25%"><img src="docs/capturas/cine_tormenta.jpg" alt="El barco en medio de la tormenta"></td>
-<td width="25%"><img src="docs/capturas/cine_luz.jpg" alt="Una luz morada bajo el agua y raíces que suben"></td>
-<td width="25%"><img src="docs/capturas/cine_isla.jpg" alt="La isla pintada en acuarela, con un sendero"></td>
+<td width="33%"><img src="docs/capturas/cine_charla.jpg" alt="Malva en el puerto, con su maleta y sus papeles"></td>
+<td width="33%"><img src="docs/capturas/cine_laminas.jpg" alt="Una hoja de la libreta con las tres plantas de la charla. La tercera está tachada: no existe"></td>
+<td width="33%"><img src="docs/capturas/cine_tormenta.jpg" alt="El barco en medio de la tormenta"></td>
+</tr>
+<tr>
+<td><img src="docs/capturas/cine_luz.jpg" alt="Una luz morada bajo el agua y raíces que suben"></td>
+<td><img src="docs/capturas/cine_isla.jpg" alt="La isla pintada en acuarela, con un sendero"></td>
+<td><img src="docs/capturas/despertar.jpg" alt="Malva de rodillas en la arena, entre los restos del barco"></td>
 </tr>
 </table>
 
-Malva viajaba en barco a dar una charla sobre botánica: «Toda planta tiene una explicación». Al cuarto día llegó una tormenta. Bajo el agua apareció una luz morada, y después, nada.
+Malva cruzaba el mar para dar una charla de botánica: «Toda planta tiene una explicación». Trata de tres plantas de cuento:
 
-**La costa.** Malva despierta en la Playa del Naufragio, mojada y sola. Recupera su libreta de una maleta rota, encuentra agua y bayas, y ve unas flores que brillan cuando ella habla. Lo anota con un signo de pregunta, y odia los signos de pregunta. Arma una fogata y un refugio pieza por pieza, y pasa su primera noche.
+1. **La raíz que grita** al arrancarla. Es aire que se escapa.
+2. **El árbol que sangra.** Es savia roja, y mancha la ropa.
+3. **La flor que se enciende si le hablas.** Esa no existe. Malva la buscó once años, y por eso está tan segura.
+
+Al cuarto día a bordo de *La Certeza* llegó una tormenta. Bajo el agua apareció una luz morada. Malva gritó y la luz creció. Después, nada.
+
+**La costa.** Malva despierta en la Playa del Naufragio, mojada y sola, frente a la mitad del barco. Tose arena, llama al capitán y nadie contesta. Falta un bote. En una maleta rota encuentra su libreta seca y los papeles de la charla deshechos. Después encuentra agua, bayas y unas flores que se encienden cuando ella habla: la tercera lámina, la que decía «no existe». Lo anota con un signo de pregunta, y odia los signos de pregunta. Arma una fogata y un refugio pieza por pieza, y pasa su primera noche.
 
 **Unos meses después.** El campamento ya tiene mesa de trabajo. Malva fabrica un cuchillo y sale hacia el bosque del norte. En la primera ruina, bajo la lluvia, encuentra un caracol con lentes que lee una estela tallada. Es Lentejo. Se sube a su hombro y le enseña su primera palabra del idioma de los zorros.
 
@@ -105,6 +115,8 @@ Malva viajaba en barco a dar una charla sobre botánica: «Toda planta tiene una
 
 **La meta** es llegar a la civilización o lograr mandar un pedido de ayuda. El final todavía no está en el juego.
 
+El tema de la charla, el nombre del barco y el bote que falta son una propuesta. Se cambian en [datos/dialogos.json](datos/dialogos.json) y, para la cinemática, en [scripts/cinematica.gd](scripts/cinematica.gd).
+
 ## Personajes
 
 ### Malva
@@ -116,6 +128,10 @@ Malva viajaba en barco a dar una charla sobre botánica: «Toda planta tiene una
 <td width="33%"><img src="diseno/malva-meses-despues.jpg" alt="Hoja de diseño de Malva con poncho y bastón"><br><b>Unos meses después.</b> Será el diseño principal. Falta animarlo.</td>
 </tr>
 </table>
+
+![Malva junto a los restos del barco, en el juego](docs/capturas/lugar_naufragio.jpg)
+
+En el juego Malva está dibujada con la misma tinta y acuarela que las plantas: cabeza grande, contorno firme y pocas manchas de color.
 
 - **Quién es:** una botánica joven, curiosa y terca. Solo acepta lo que puede medir, y todo lo anota.
 - **Su rasgo único:** desde que llegó a la isla, las puntas de su pelo morado gotean pigmento. Para ella es una reacción química. Lentejo sospecha que es la isla misma.
@@ -166,15 +182,24 @@ Los nombres de los zorros son una propuesta.
 </tr>
 </table>
 
-- **Hambre y sed:** son dos manchas de acuarela que se vacían. Si una llega a cero, Malva camina más lento, pero nunca muere.
-- **Vida:** desde que tiene el pincel hay un corazón. Se recupera lejos del peligro o comiendo. Si se vacía, Malva se queda sin tinta y despierta en el último lugar tranquilo.
 - **Movimiento:** Malva patina si da la vuelta corriendo, levanta polvo, gotea pigmento y puede rodar.
 - **Sonido:** cada región tiene su fondo, algunos lugares suenan al acercarse, los pasos cambian con el suelo y al pelear entran tambores.
 - **Día y noche:** un día completo dura 16 minutos, de los que 4 son de noche. Malva puede dormir en su refugio.
 - **Clima:** hay sol, viento, lluvia y niebla, y cada región tiene el suyo. La lluvia apaga la fogata.
-- **Cámara:** es alta e inclinada, con Malva pequeña en pantalla. Tiene tres vistas y se aleja sola ante algo grande.
+- **Cámara:** es alta e inclinada, con Malva pequeña en pantalla y harto paisaje alrededor. Tiene tres vistas, se acerca un poco en los diálogos y se aleja sola ante algo grande.
 - **Animales:** cangrejos, ranas, conejos, cabras, lagartijas, libélulas y polillas. Comen, pasean, oyen a Malva y huyen.
 - **Minimapa:** un papel redondo que se dibuja al explorar y apunta al próximo objetivo.
+
+### La ficha de Malva
+
+![Lámina con seis estados de la ficha de Malva: tranquila, corriendo, sin aliento, golpeada, con poca vida y al curarse](docs/capturas/ficha.jpg)
+
+Está arriba a la izquierda y se dibuja como el resto del juego, a pinceladas.
+
+- **Cara:** cambia según cómo está Malva: tranquila, peleando, asustada o cansada.
+- **Vida:** la barra morada, con una marca por cada golpe que aguanta. Se recupera lejos del peligro o comiendo. Si se vacía, Malva se queda sin tinta y despierta en el último lugar tranquilo.
+- **Aliento:** el tallo verde. Se gasta al correr, rodar y golpear, y vuelve solo en pocos segundos. Si se acaba, Malva no puede correr ni rodar hasta recuperar un tercio. Golpear siempre se puede.
+- **Hambre y sed:** la manzana y la gota. Si una llega a cero, Malva camina más lento y recupera el aliento a la mitad de velocidad, pero nunca muere. Comer y beber también devuelven aliento.
 
 ## El pincel y los Borrones
 
@@ -236,7 +261,7 @@ La lámina en tamaño completo está en [diseno/mapa-isla-completo.png](diseno/m
 
 <table>
 <tr>
-<td width="50%"><img src="docs/capturas/lugar_naufragio.jpg" alt="Restos del barco en la arena"><br><b>Playa del Naufragio</b></td>
+<td width="50%"><img src="docs/capturas/naufragio.jpg" alt="La proa del barco La Certeza hundida en la arena"><br><b>Playa del Naufragio</b></td>
 <td width="50%"><img src="docs/capturas/ruina.jpg" alt="Malva ante la estela de la primera ruina, con lluvia"><br><b>Bosque del Sendero</b></td>
 </tr>
 <tr>
@@ -420,7 +445,7 @@ El juego debe verse como un cuaderno de campo pintado a mano. Esta imagen es la 
 | `textures/` | Dibujos que usa el juego, generados en su mayoría por `tools/` |
 | `audio/`, `fonts/` | Música, efectos y letras |
 | `tools/` | Programas de Python que generan dibujos, terreno y audio |
-| `entrada/` | Tiras originales de animación de Malva |
+| `entrada/` | Tiras originales de Malva y las piezas con que se arman sus gestos |
 | `diseno/` | Hojas de personaje, escena de referencia y mapa |
 | `docs/` | Imágenes de este documento |
 
@@ -456,7 +481,7 @@ Al exportar el juego, agrega `*.json` al filtro de archivos que no son recursos.
 - [x] Mundo que se pinta, isla completa y regiones que se abren
 - [x] Recolección, taller, hambre, sed, día, noche y clima
 - [x] Lentejo, el camino a la aldea y la Aldea de los Zorros
-- [x] Pincel, Borrones, vida y árbol de habilidades
+- [x] Pincel, Borrones, vida, aliento y árbol de habilidades
 - [x] Agenda, minimapa y guardado automático
 - [x] Teclado, mando y pantalla táctil
 
@@ -476,7 +501,7 @@ El modo cooperativo del planteamiento original quedó fuera. El juego es para un
 ## Créditos y licencias
 
 - **Idea, historia y dirección de arte:** Brax ([@Brax05](https://github.com/Brax05)).
-- **Hojas de personaje, escena de referencia y tiras de Malva:** generadas con Gemini.
+- **Hojas de personaje, escena de referencia y tiras de Malva:** generadas con Gemini. Las tiras se redibujan en tinta y acuarela con un programa de `tools/`.
 - **Dibujos provisionales, música y efectos:** generados por código con los programas de `tools/`.
 - **Letras:** Amatic SC y Caveat, con licencia [SIL Open Font License](fonts/OFL.txt).
 

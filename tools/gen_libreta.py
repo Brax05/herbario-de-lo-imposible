@@ -1,4 +1,4 @@
-"""Malva saca la libreta del bolso y la abre. Se arma con su propio dibujo de frente (arte/malva_quieta.png):
+"""Malva saca la libreta del bolso y la abre. Se arma con su propio dibujo de frente (entrada/malva/tinta_quieta.png):
 se borran los antebrazos y se dibujan doblados, con la libreta en las manos.
 
   .venv/bin/python tools/gen_libreta.py
@@ -10,20 +10,22 @@ Sale textures/anim/malva_libreta.png: 24 cuadros de 224 x 384 en 3 filas de 8 (d
 Es provisional: si existe arte/malva_libreta.png (mismo formato), el juego usa esa.
 """
 import math, os
+from multiprocessing import Pool
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
+import tinta_malva as T
 
 RAIZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 W, H = 224, 384
 E = 8                       # se dibuja 8 veces mas grande y se achica
-TINTA = (52, 34, 30, 255)
-PIEL, PIEL2 = (247, 209, 182, 255), (226, 166, 138, 255)
-CREMA, CREMA2 = (240, 230, 207, 255), (205, 189, 158, 255)
-CUERO, CUERO2 = (126, 78, 54, 255), (94, 56, 40, 255)
+TINTA = (43, 36, 34, 255)
+PIEL, PIEL2 = (248, 216, 190, 255), (227, 172, 144, 255)
+CREMA, CREMA2 = (243, 233, 210, 255), (211, 197, 166, 255)
+CUERO, CUERO2 = (150, 98, 58, 255), (116, 72, 44, 255)
 HOJA = (250, 245, 230, 255)
-MORADO = (128, 82, 168, 255)
+MORADO = (132, 99, 159, 255)
 
-hoja = Image.open(os.path.join(RAIZ, "arte/malva_quieta.png")).convert("RGBA")
+hoja = Image.open(os.path.join(RAIZ, "entrada/malva/tinta_quieta.png")).convert("RGBA")
 
 
 def celda(i):
@@ -58,6 +60,13 @@ class Lienzo:
 
     def linea(self, pts, color=TINTA, g=1.1):
         self.d.line([(x * E, y * E) for x, y in pts], fill=color, width=round(g * E), joint="curve")
+
+    def en_cara(self, col):
+        """lo dibujado sobre la cara del recorte (cuadro col) pasa a la cabeza grande"""
+        x0, y0 = T.en_cara((0, 0), "quieta", 0, col)
+        k = 1 / T.CABEZA
+        self.im = self.im.transform(self.im.size, Image.AFFINE, (k, 0, -x0 * E * k, 0, k, -y0 * E * k), Image.BICUBIC)
+        return self.listo()
 
     def listo(self):
         return self.im.filter(ImageFilter.GaussianBlur(E * 0.22)).resize((W, H), Image.LANCZOS)
@@ -128,9 +137,9 @@ def abierta(l, cx, cy, k, pasa=0.0):
 
 def cabeza_abajo(im, cara, baja):
     """Pone la cara del pestaneo (mirada baja) y la agacha un poco."""
-    c = cara.crop((0, 0, W, 123))
+    c = cara.crop((0, 0, W, 126))
     a = np.array(im)
-    a[:118] = 0
+    a[:121] = 0
     f = Image.fromarray(a)
     f.alpha_composite(c, (0, baja))
     return f
@@ -169,7 +178,7 @@ def cara(mira=0.0, abre=1.0, ceno=0.0, boca=0.0):
         d.rounded_rectangle([107 * E, 105.8 * E, 121.6 * E, 110.4 * E], 2 * E, fill=PELLEJO)
         k = 1.8 * boca - 1.1 * max(ceno, 0)
         l.linea([(108.4, 107.8 - k * 0.5), (111.5, 108.2 + k * 0.5), (114.4, 108.3 + k * 0.7), (117.5, 108.2 + k * 0.5), (120.4, 107.8 - k * 0.5)], (120, 66, 60, 255), 1.3)
-    im.alpha_composite(l.listo())
+    im.alpha_composite(l.en_cara(4))
     return im
 
 
@@ -186,7 +195,7 @@ def arriba(mira=0.0, boca=0.0):
     if boca:
         l.d.rounded_rectangle([106 * E, 107.6 * E, 121 * E, 112 * E], 2 * E, fill=PELLEJO)
         l.linea([(107, 108.2), (110, 110.2), (113.5, 111), (117, 110.2), (120, 108.2)], (120, 66, 60, 255), 1.4)
-    im.alpha_composite(l.listo())
+    im.alpha_composite(l.en_cara(0))
     return im
 
 
@@ -290,9 +299,22 @@ def leer(i):
 
 
 COLS = 8
-cuadros = [abrir(i) for i in range(7)] + [leer(i) for i in range(7, 24)]
-tira = Image.new("RGBA", (W * COLS, H * 3), (0, 0, 0, 0))
-for i, c in enumerate(cuadros):
-    tira.paste(c, (i % COLS * W, i // COLS * H))
-tira.save(os.path.join(RAIZ, "textures/anim/malva_libreta.png"))
-print("textures/anim/malva_libreta.png", tira.size)
+
+
+def listo(i):
+    """arma un cuadro y le pone el contorno de tinta"""
+    return T.imagen(T.contorno(T.premul(abrir(i) if i < 7 else leer(i)), 1.8, 0.74))
+
+
+def main():
+    with Pool(4) as pool:
+        cuadros = pool.map(listo, range(24), 3)
+    tira = Image.new("RGBA", (W * COLS, H * 3), (0, 0, 0, 0))
+    for i, c in enumerate(cuadros):
+        tira.paste(c, (i % COLS * W, i // COLS * H))
+    tira.save(os.path.join(RAIZ, "textures/anim/malva_libreta.png"))
+    print("textures/anim/malva_libreta.png", tira.size)
+
+
+if __name__ == "__main__":
+    main()

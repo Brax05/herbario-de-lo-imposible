@@ -21,7 +21,7 @@ const SALINAS := Vector3(727, 0, -9.5)
 const CORAZON := Vector3(690.5, 0, -324.5)
 const ECO_S := 6.5
 # lo que no cabe en la vista normal: [donde, alto]
-const GRANDES := [[SAPO, 4.0], [CRISTAL, 4.4], [GARZA, 5.6], [TEMPLO, 9.2], [PANTERA, 3.4], [CARNERO, 4.0], [MINA, 8.4], [MAQUINA, 6.6], [Vector3(244, 0, -156), 13.0], [Vector3(231.5, 0, -131.5), 8.4], [Vector3(264, 0, -172), 6.2],
+const GRANDES := [[Vector3(65.6, 0, 326.9), 6.2], [SAPO, 4.0], [CRISTAL, 4.4], [GARZA, 5.6], [TEMPLO, 9.2], [PANTERA, 3.4], [CARNERO, 4.0], [MINA, 8.4], [MAQUINA, 6.6], [Vector3(244, 0, -156), 13.0], [Vector3(231.5, 0, -131.5), 8.4], [Vector3(264, 0, -172), 6.2],
 	[Vector3(284, 0, -185), 6.6], [CENTINELA, 8.0], [CANGREJO, 4.2], [ARCHIVO, 10.8], [Vector3(564, 0, -366.2), 9.0], [CORAZON, 8.2]]
 
 var main: Node

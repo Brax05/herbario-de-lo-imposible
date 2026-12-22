@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Las pinturas de la cinematica inicial, a tinta y acuarela sobre papel.
 
-  .venv/bin/python -B tools/gen_cine.py [puerto cielos mar barco rayo raices isla humo]     -> textures/cine/
+  .venv/bin/python -B tools/gen_cine.py [puerto cielos mar barco rayo raices isla humo lamina_raiz lamina_sangra malva]     -> textures/cine/
 
 El color se pone por veladuras: varias capas transparentes con el borde mas cargado, que se multiplican sobre el papel
 (asi se ven los parches encimados de diseno/escena-camara-alta.jpg). La tinta va encima, a pluma, con la linea cortada.
@@ -397,7 +397,94 @@ def isla():
     a.guarda("isla")
 
 
-TODO = ["mar", "puerto", "cielos", "isla", "barco", "raices", "rayo", "humo"]
+# ------------------------------------------------------------ las laminas de la charla
+def lamina_raiz():
+    """la raiz que grita: una mandragora con cara"""
+    w, h = 460, 620
+    a = Aguada(w, h, 61); al = np.zeros((h, w)); C = curva
+    for pts, col in (([(226, 196), (150, 150), (92, 66), (128, 72), (190, 112), (232, 180)], "8a9a5b"), ([(232, 196), (222, 110), (246, 24), (270, 60), (272, 130), (246, 196)], "9fae6a"),
+                     ([(240, 196), (300, 128), (376, 80), (366, 122), (312, 168), (250, 202)], "7f8f50"), ([(222, 200), (140, 196), (62, 160), (92, 194), (160, 222), (226, 214)], "94a462"),
+                     ([(244, 202), (322, 190), (404, 176), (366, 212), (300, 224), (246, 214)], "8a9a5b")):
+        al = forma(a, al, C(pts, True, 6), col, 0.95, 2.4, 0.5, 9)
+    for q in ([(228, 194), (168, 142), (112, 84)], [(242, 190), (246, 110), (254, 52)], [(246, 196), (308, 144), (356, 102)], [(222, 206), (150, 204), (90, 182)], [(248, 208), (320, 202), (380, 190)]):
+        a.linea(C(q), 1.5)
+    for brazo in ([(172, 296), (120, 316), (78, 372), (38, 404), (84, 400), (128, 356), (178, 344)], [(300, 292), (352, 300), (392, 262), (432, 244), (410, 290), (366, 336), (300, 340)]):
+        al = forma(a, al, C(brazo, True, 5), "c79a68", 0.95, 2.6, 0.55, 8)
+    cuerpo = C([(236, 196), (292, 212), (322, 270), (312, 344), (318, 420), (350, 500), (398, 590), (330, 548), (276, 470), (244, 440), (206, 480), (166, 552), (98, 604), (128, 520), (158, 430), (164, 350), (150, 276), (180, 214)], True, 6)
+    al = forma(a, al, cuerpo, "d3a873", 1.0, 3.0, 0.65, 9, 80)
+    for x0, y0, x1, y1 in ((168, 372, 214, 380), (270, 384, 312, 376), (172, 408, 206, 414), (284, 424, 316, 418), (296, 470, 334, 478), (150, 476, 184, 486), (190, 226, 222, 220), (262, 222, 290, 230)):
+        a.linea(C([(x0, y0), ((x0 + x1) / 2, (y0 + y1) / 2 + 5), (x1, y1)]), 1.6)
+    for q in ([(398, 590), (416, 604), (440, 606)], [(350, 520), (382, 524), (404, 516)], [(98, 604), (72, 612), (46, 606)], [(126, 540), (98, 540), (80, 552)], [(38, 404), (18, 402), (8, 412)], [(432, 244), (444, 230), (442, 216)]):
+        a.linea(C(q), 2.2)
+    a.linea(C([(186, 268), (200, 258), (216, 266)]), 2.6); a.linea(C([(256, 266), (272, 258), (286, 268)]), 2.6)              # ojos apretados
+    a.linea([(188, 280), (214, 276)], 3.0); a.linea([(258, 276), (284, 280)], 3.0); a.linea([(184, 244), (212, 254)], 2.2); a.linea([(288, 244), (260, 254)], 2.2)
+    boca = C([(236, 292), (262, 304), (264, 336), (236, 352), (208, 336), (210, 304)], True, 6)
+    al = forma(a, al, boca, "4a2a30", 1.0, 2.6, 0.2); al = forma(a, al, C([(218, 334), (236, 326), (254, 334), (236, 346)], True, 5), "c4583f", 0.9, 1.2, 0.2)
+    for q in ([(120, 262), (106, 282), (108, 304)], [(96, 246), (76, 276), (80, 306)], [(352, 236), (364, 252), (366, 268)], [(376, 214), (394, 238), (398, 256)]):     # el grito
+        a.linea(C(q), 2.4)
+    al = np.maximum(al, difumina((np.min(a.t, 2) < 0.55) * 1.0, 0.7))
+    a.guarda("lamina_raiz", al)
+
+
+def lamina_sangra():
+    """el arbol que sangra: un drago con un corte y un cuenco"""
+    w, h = 540, 620
+    a = Aguada(w, h, 63); al = np.zeros((h, w)); C = curva; r = np.random.default_rng(12)
+    al = forma(a, al, C([(214, 600), (238, 520), (240, 420), (222, 340), (148, 262), (166, 250), (236, 296), (262, 236), (282, 236), (290, 300), (366, 246), (384, 260), (318, 344), (306, 430), (312, 520), (346, 602)], False, 6), "b08a6a", 1.0, 3.0, 0.65, 9, 80)
+    for y in range(350, 590, 30):
+        a.linea(C([(240 - max(0, y - 500) * 0.2, y), (274, y + 7), (308 + max(0, y - 500) * 0.3, y - 2)]), 1.5, corta=0.2)
+    for cx, cy, e in ((272, 232, 1.0), (208, 196, 0.95), (338, 194, 0.95), (152, 262, 1.0), (386, 258, 1.0), (270, 150, 1.0)):      # penachos de espadas
+        for k in range(15):
+            an = math.pi * (1.04 + k / 14 * 0.92) + r.uniform(-0.05, 0.05) if k < 13 else r.choice((0.12, 3.02))
+            l = r.uniform(74, 98) * e; dx, dy = math.cos(an), math.sin(an); nx, ny = -dy * 9 * e, dx * 9 * e
+            hoja = [(cx + nx, cy + ny), (cx + dx * l * 0.6 + nx * 0.8, cy + dy * l * 0.6 + ny * 0.8), (cx + dx * l, cy + dy * l + 6), (cx + dx * l * 0.6 - nx * 0.8, cy + dy * l * 0.6 - ny * 0.8), (cx - nx, cy - ny)]
+            al = forma(a, al, hoja, ("8a9a5b", "77884e", "9fae6a", "6a7d5a")[int(r.integers(4))], 0.95, 1.7, 0.45, 0, 60, 2)
+    al = forma(a, al, C([(256, 424), (296, 408), (300, 420), (262, 440)], True, 5), "a8322c", 1.0, 2.4, 0.3)                      # el corte
+    for q in ([(276, 432), (270, 462), (278, 496), (274, 530)], [(292, 424), (296, 452), (290, 478)]):
+        a.linea(C(q), 7.0, "a8322c", 0.6, 0); a.linea([(x + 4, y) for x, y in C(q)], 1.3)
+    for x, y in ((276, 552), (290, 498)):
+        al = forma(a, al, C([(x, y - 12), (x + 7, y + 2), (x, y + 9), (x - 7, y + 2)], True, 5), "b8382c", 1.0, 1.6, 0.2)
+    al = forma(a, al, C([(228, 572), (276, 562), (326, 572), (276, 582)], True, 6), "a8322c", 1.0, 2.2, 0.2)
+    al = forma(a, al, C([(228, 574), (276, 584), (326, 574), (310, 606), (276, 614), (244, 606)], True, 5), "d9b277", 1.0, 2.8, 0.5, 8)
+    for q in ([(120, 604), (180, 598), (222, 604)], [(334, 606), (400, 600), (452, 606)]): a.linea(C(q), 2.2)
+    for x in (140, 168, 372, 410, 436): a.linea([(x, 602), (x - 4, 588)], 1.6); a.linea([(x + 4, 602), (x + 8, 586)], 1.6)
+    al = np.maximum(al, difumina((np.min(a.t, 2) < 0.55) * 1.0, 0.7))
+    a.guarda("lamina_sangra", al)
+
+
+def malva():
+    """Malva con su maleta, con las proporciones que tiene en el juego (ver tinta_malva.py): cabeza grande, contorno firme"""
+    im = Image.open(os.path.join(RAIZ, "entrada/malva/viaje.png")).convert("RGBA")
+    w, h = im.size; arriba, crece, px, py = 70, 1.36, 385, 180
+    v = np.asarray(im, float).copy(); yy, xx = np.mgrid[0:h, 0:w]
+    v[(xx < 323) & (yy > 58) & (yy < 90) & (v[..., :3].min(2) > 200), 3] = 0                                   # resto blanco del recorte
+    v[..., :3] *= v[..., 3:] / 255
+    m = Image.new("L", (w, h))
+    ImageDraw.Draw(m).polygon([(286, 14), (478, 14), (478, 120), (456, 184), (432, 184), (434, 152), (421, 169), (410, 179), (398, 180), (386, 176), (374, 168), (375, 189), (364, 186), (351, 168), (348, 158), (338, 161), (286, 162)], fill=255)
+    m = np.asarray(m.filter(ImageFilter.GaussianBlur(0.7)), float)[..., None] / 255
+    capa = lambda q: [Image.fromarray(q[..., i].astype("float32")) for i in range(4)]
+    junta = lambda l: np.dstack([np.asarray(c, float) for c in l])
+    H2 = h + arriba
+    cab = junta([c.transform((w, H2), Image.AFFINE, (1 / crece, 0, px - px / crece, 0, 1 / crece, py - (py + arriba) / crece), Image.BICUBIC) for c in capa(v * m)])
+    cue = np.zeros((H2, w, 4)); cue[arriba:] = v * (1 - m)
+    corte, k = arriba + 380, 0.87                                                                             # piernas mas cortas
+    ab = junta([c.crop((0, corte, w, H2)).resize((w, int((H2 - corte) * k)), Image.LANCZOS) for c in capa(cue)])
+    alto = corte + ab.shape[0]
+    todo = np.vstack([cue[:corte], ab]); cab = cab[:alto]
+    todo = np.clip(cab + todo * (1 - np.clip(cab[..., 3:], 0, 255) / 255), 0, 255)
+    al = todo[..., 3] / 255; luz = todo[..., :3].mean(2) / np.maximum(todo[..., 3], 1) ; Y = np.mgrid[0:alto, 0:w][0]
+    firme = (al > 0.5) & ((Y < corte + (725 - 380) * k) | (luz < 0.45))                                       # la sombra del suelo va sin linea
+    r = difumina(firme * 1.0, 2.6)
+    linea = paso(0.10, 0.22, r)[..., None]
+    todo[..., :3] /= 255
+    al = al[..., None]
+    rgb = todo[..., :3] + INK * linea * (1 - al)
+    A = al + linea * (1 - al)
+    b = np.clip(np.dstack([rgb / np.maximum(A, 1e-3), A]) * 255, 0, 255).astype("uint8")
+    o = Image.fromarray(b); o.crop(o.getchannel("A").point(lambda q: 255 if q > 12 else 0).getbbox()).save(os.path.join(RAIZ, "textures/cine/malva_viaje.png"))
+
+
+TODO = ["mar", "puerto", "cielos", "isla", "barco", "raices", "rayo", "humo", "lamina_raiz", "lamina_sangra", "malva"]
 
 
 def corre(n):

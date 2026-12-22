@@ -29,6 +29,10 @@ uniform float frame_b = 0.0;
 uniform float row_b = 0.0;
 uniform float rows_b = 1.0;
 uniform float b_mix = 0.0;
+uniform vec4 b_uv = vec4(1.0, 1.0, 0.0, 0.0);   // la hoja anterior puede tener otra medida de celda: escala y corrimiento
+uniform vec2 cab_a = vec2(0.0);  // al cambiar de pose cada dibujo se inclina desde los pies: cuanto se corre la cabeza de este...
+uniform vec2 cab_b = vec2(0.0);  // ...y la del anterior, para que se vea una sola
+uniform float cab_y = 0.7;       // alto de la cabeza sobre los pies (en celdas)
 uniform float shade_amt = 0.0;   // lado lejos de la luz
 uniform float pie = 1.0;
 uniform vec4 luces[4];           // plantas que brillan cerca: xyz posicion, w fuerza
@@ -70,11 +74,18 @@ vec4 cuadro(sampler2D s, vec2 uv, float f, float r, float nf, float nr) {
 
 void fragment() {
 	vec2 uv = UV;
+	float alza = clamp((pie - uv.y) / cab_y, 0.0, 1.0);
+	vec2 ub = (uv - cab_b * alza) * b_uv.xy + b_uv.zw;
+	uv -= cab_a * alza;
 	if (flip > 0.5) { uv.x = 1.0 - uv.x; }
 	if (rows * frames > 1.5) { uv = clamp(uv, vec2(0.004), vec2(0.996)); }
 	vec4 c = cuadro(tex, uv, frame, row, frames, rows);
 	if (mezcla > 0.01) { c = mix(c, cuadro(tex, uv, frame_next, row, frames, rows), mezcla); }
-	if (b_mix > 0.01) { c = mix(c, cuadro(tex_b, flip_b != flip ? vec2(1.0 - uv.x, uv.y) : uv, frame_b, row_b, frames_b, rows_b), b_mix); }
+	if (b_mix > 0.01) {
+		vec4 antes = cuadro(tex_b, clamp(flip_b > 0.5 ? vec2(1.0 - ub.x, ub.y) : ub, vec2(0.004), vec2(0.996)), frame_b, row_b, frames_b, rows_b);
+		if (abs(ub.x - 0.5) > 0.5 || abs(ub.y - 0.5) > 0.5) { antes = vec4(0.0); }
+		c = mix(c, antes, b_mix);
+	}
 	if (c.a * alpha_mul < 0.06) { discard; }
 	vec3 col = c.rgb / c.a;
 	// lado en sombra fria (la luz viene de arriba a la izquierda) y pies un poco mas oscuros

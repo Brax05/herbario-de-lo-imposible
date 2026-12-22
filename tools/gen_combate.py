@@ -2,7 +2,7 @@
 """Malva peleando con el pincel, con las mismas piezas que gen_pasos.py y gen_gestos.py.
 
   .venv/bin/python tools/gen_combate.py
-  textures/anim/malva_combate.png   8 filas x 8 cuadros, de lado mirando a la derecha (el juego las refleja)
+  textures/anim/malva_combate.png   8 filas x 8 cuadros de 288 x 384 (mas ancho que los demas), de lado mirando a la derecha (el juego las refleja)
   datos/pincel_poses.json           por cuadro: mano x, y, giro del pincel, si va detras, hombro x, y
 Filas:
   0 barrido    de atras hacia adelante, de arriba abajo
@@ -25,6 +25,7 @@ import gen_gestos as Q
 from gen_pasos import W, H, RAIZ, gira, suave
 from gen_gestos import de_lado, mez, HOMBRO, CINTURA, CODO, SUELO, PARADA
 
+ANCHO = 288
 MANO0 = (133.0, 206.0)            # la mano en el brazo suelto, sin girar
 CENTRO = (112.0, 240.0)           # alrededor de esto rueda
 
@@ -36,17 +37,15 @@ def gp(p, pivote, grados, dx=0.0, dy=0.0):
     return pivote[0] + x * math.cos(a) - y * math.sin(a) + dx, pivote[1] + x * math.sin(a) + y * math.cos(a) + dy
 
 
-def pose(cad, torso, pies, brazo, codo, pincel, detras=0, vuelta=None):
-    im = de_lado(cad, torso, pies, brazo, codo)
+def pose(cad, torso, pies, brazo, codo, pincel, detras=0, vuelta=None, cabeza=None):
+    im = de_lado(cad, torso, pies, brazo, codo, cabeza)
     dx, dy = cad[0], SUELO - 207.0 - cad[1]
     m = gp(MANO0, CODO, -codo) if codo else MANO0
     m = gp(gp(m, HOMBRO, -brazo), CINTURA, torso, dx, dy)
     h = gp((106, 138), CINTURA, torso, dx, dy)
     if vuelta is not None:                          # hecha un ovillo: se centra y se gira entera
-        im = im.copy()
-        im[:3] = im[-3:] = 0; im[:, :3] = im[:, -3:] = 0       # si algo toca el borde, que no se estire al girar
         ys, xs = np.where(im[..., 3] > 0.4)
-        cx, cy = (xs.min() + xs.max()) / 2 / G.E, (ys.min() + ys.max()) / 2 / G.E
+        cx, cy = (xs.min() + xs.max()) / 2 / G.E - G.MARGEN, (ys.min() + ys.max()) / 2 / G.E
         im = gira(gira(im, (cx, cy), 0, CENTRO[0] - cx, CENTRO[1] - cy), CENTRO, vuelta)
         m, h = (gp((q[0] + CENTRO[0] - cx, q[1] + CENTRO[1] - cy), CENTRO, vuelta) for q in (m, h))
         pincel += vuelta
@@ -106,7 +105,7 @@ def voltereta():
         u = i / 7
         k = suave(0, 0.18, u) * (1 - suave(0.80, 1.0, u))
         v = [mez(x, y, k) for x, y in zip(([4, 104], 24, [(26, 0, 0), (-28, 5, -24)], 40, 40, 120), BOLA)]
-        im, d = pose(*v, detras=1, vuelta=360 * suave(0.10, 0.90, u))
+        im, d = pose(*v, detras=1, vuelta=360 * suave(0.10, 0.90, u), cabeza=-12 + 26 * k)
         fs.append((im, d))
     return fs
 
@@ -133,19 +132,24 @@ def fila(f):
             baja = SUELO + 2 - filas[-1] / G.E
             im = gira(im, CENTRO, 0, 0, baja)
             d[1] = round(d[1] + baja, 1); d[5] = round(d[5] + baja, 1)
-        ims.append(G.a_imagen(im)); ds.append(d)
+        c = G.a_imagen(im)
+        m = (c.width - ANCHO) // 2
+        a = np.asarray(c)[..., 3]
+        if max(a[:, :m].max(), a[:, m + ANCHO:].max()) > 60:
+            print("se sale de la celda:", n, len(ims))
+        ims.append(c.crop((m, 0, m + ANCHO, H))); ds.append(d)
     return ims, ds
 
 
 def main():
-    hoja = Image.new("RGBA", (W * 8, H * 8))
+    hoja = Image.new("RGBA", (ANCHO * 8, H * 8))
     poses = {}
-    with Pool(4) as pool:
+    with Pool(6) as pool:
         for f, (ims, ds) in enumerate(pool.map(fila, range(8), 1)):
             for i, im in enumerate(ims):
-                hoja.paste(im, (i * W, f * H))
+                hoja.paste(im, (i * ANCHO, f * H))
             poses[FILAS[f][0]] = ds
-    hoja.save(os.path.join(RAIZ, "textures/anim/malva_combate.png"), optimize=False)
+    hoja.save(os.path.join(RAIZ, "textures/anim/malva_combate.png"))
     with open(os.path.join(RAIZ, "datos/pincel_poses.json"), "w") as fa:
         fa.write("{\n" + ",\n".join('"%s": %s' % (k, json.dumps(v)) for k, v in poses.items()) + "\n}\n")
 

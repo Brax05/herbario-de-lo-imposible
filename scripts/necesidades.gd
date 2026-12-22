@@ -1,42 +1,32 @@
 extends Control
-# Hambre y sed: dos manchas de acuarela que se vacian de a poco. Si una se acaba, Malva camina mas lento; nunca muere.
+# Hambre y sed: dos manchas de acuarela que se vacian de a poco, debajo de la ficha de Malva (scripts/ficha_malva.gd).
+# Si una se acaba, Malva camina mas lento y recupera menos aliento; nunca muere. La hora del dia va junto al minimapa.
 # Comer: tecla F, boton X del mando o tocar la mancha del hambre. Beber: junto al agua dulce, con el boton de usar.
 
 const HAMBRE_S := 1150.0          # cuanto dura llena
 const SED_S := 820.0
 const AVISA := 0.22
 const LENTA := 0.70               # velocidad con una en cero
-const LADO := 46.0
+const LADO := 40.0
 
 var main: Node
 var hambre := 0.75
 var sed := 0.6
 var visibles := true              # la historia las muestra cuando toca
+var con_ficha := true             # la cara, la vida y el aliento: desde que aprende a correr
 var manchas := {}
 var aviso_t := 0.0
 var latia := false
-var hoja: Panel
-var vida_v := 1.0
+var hora: TextureRect
 var muestra := {"hambre": 0.0, "sed": 0.0}
 
 func preparar(m: Node, ui: CanvasLayer) -> void:
 	main = m
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	position = Vector2(22, 84)
+	position = Vector2(114, 82)
 	ui.add_child(self)
-	# papel detras, para que se lean sobre cualquier cosa
-	var papel := Panel.new()
-	var st := StyleBoxFlat.new()
-	st.bg_color = Color("f5f1e8", 0.82)
-	st.set_corner_radius_all(26)
-	papel.add_theme_stylebox_override("panel", st)
-	papel.position = Vector2(-8, -5)
-	papel.size = Vector2(LADO * 3.0 + 32.0, LADO + 10.0)
-	hoja = papel
-	papel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(papel)
 	var x := 0.0
-	for q: Array in [["hora", Color("e9b44c")], ["hambre", Color("b0568c")], ["sed", Color("5f9fc4")], ["vida", Color("7b4fa0")]]:
+	for q: Array in [["hora", Color("e9b44c")], ["hambre", Color("b0568c")], ["sed", Color("5f9fc4")]]:
 		var r := TextureRect.new()
 		r.texture = load("res://textures/ui/%s.png" % ("sol" if q[0] == "hora" else q[0]))
 		r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -47,20 +37,31 @@ func preparar(m: Node, ui: CanvasLayer) -> void:
 		sm.set_shader_parameter("noise_tex", main.noise_tex)
 		sm.set_shader_parameter("color", Color(q[1]))
 		r.material = sm
-		r.mouse_filter = Control.MOUSE_FILTER_STOP if q[0] == "hambre" else Control.MOUSE_FILTER_IGNORE
-		add_child(r)
+		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		manchas[q[0]] = r
-		x += LADO + 8.0
-	manchas.hambre.gui_input.connect(func(e: InputEvent) -> void:
+		if q[0] == "hora":
+			hora = r
+			r.position = Vector2(-16, 166)
+			main.minimapa.add_child(r)
+			continue
+		add_child(r)
+		x += LADO + 6.0
+	# la manzana se toca para comer: el area es mas grande que el dibujo, para el dedo
+	var toque := Control.new()
+	toque.position = Vector2(-14, -8)
+	toque.size = Vector2(LADO + 24.0, LADO + 26.0)
+	toque.tooltip_text = "Comer (F)"
+	toque.gui_input.connect(func(e: InputEvent) -> void:
 		if (e is InputEventMouseButton or e is InputEventScreenTouch) and e.pressed:
 			comer())
-	manchas.hambre.tooltip_text = "Comer (F)"
+	add_child(toque)
 
 func factor() -> float:
 	return LENTA if visibles and (hambre <= 0.0 or sed <= 0.0) else 1.0
 
 func avanzar(delta: float, pausado: bool) -> void:
 	visible = visibles and not main.in_menu and not main.agenda.is_open and not main.en_escena
+	hora.visible = visibles
 	if not visibles:
 		return
 	if not pausado:
@@ -79,15 +80,6 @@ func avanzar(delta: float, pausado: bool) -> void:
 		var sm: ShaderMaterial = manchas[k].material
 		sm.set_shader_parameter("nivel", muestra[k])
 		sm.set_shader_parameter("alerta", clampf((AVISA - get(k)) / AVISA, 0.0, 1.0))
-	# la vida aparece con el pincel
-	var vive: bool = main.combate.tiene
-	manchas.vida.visible = vive
-	hoja.size.x = LADO * (4.0 if vive else 3.0) + (40.0 if vive else 32.0)
-	if vive:
-		var k: float = main.combate.vida / main.combate.vida_max()
-		vida_v = lerpf(vida_v, k, 1.0 - exp(-7.0 * delta))
-		manchas.vida.material.set_shader_parameter("nivel", vida_v)
-		manchas.vida.material.set_shader_parameter("alerta", clampf((0.45 - k) / 0.45, 0.0, 1.0))
 	# la manzana late mientras toca comer
 	var late := 1.0 + 0.10 * sin(main.recoleccion.t * 4.0) if toca_comer() else 1.0
 	manchas.hambre.pivot_offset = manchas.hambre.size * 0.5
@@ -95,19 +87,19 @@ func avanzar(delta: float, pausado: bool) -> void:
 		manchas.hambre.scale = Vector2.ONE * late
 	latia = toca_comer()
 	var noche: bool = main.cielo.es_noche()
-	var h: TextureRect = manchas.hora
-	var m: ShaderMaterial = h.material
-	h.texture = load("res://textures/ui/%s.png" % ("luna" if noche else "sol"))
+	var m: ShaderMaterial = hora.material
+	hora.texture = load("res://textures/ui/%s.png" % ("luna" if noche else "sol"))
 	m.set_shader_parameter("color", Color("8f9fd6") if noche else Color("e9b44c"))
 	# se vacia a medida que pasa el dia (o la noche)
-	var hora: float = main.cielo.hora
+	var va: float = main.cielo.hora
 	var n: float = main.cielo.ANOCHECE
-	m.set_shader_parameter("nivel", 1.0 - (hora / n if hora < n else (hora - n) / (1.0 - n)))
+	m.set_shader_parameter("nivel", 1.0 - (va / n if va < n else (va - n) / (1.0 - n)))
 
 func llenar(que: Dictionary) -> void:
 	var mas := 1.5 if main.habilidades.tiene("buen_comer") else 1.0
 	hambre = minf(1.0, hambre + float(que.get("hambre", 0.0)) * mas)
 	sed = minf(1.0, sed + float(que.get("sed", 0.0)))
+	main.combate.respirar(0.5)
 	for k: String in que:
 		var r: TextureRect = manchas[k]
 		r.pivot_offset = r.size * 0.5
@@ -164,10 +156,11 @@ func dormir() -> void:
 	sed = maxf(0.12, sed - 0.22)
 
 func estado() -> Dictionary:
-	return {"hambre": snappedf(hambre, 0.001), "sed": snappedf(sed, 0.001), "visibles": visibles}
+	return {"hambre": snappedf(hambre, 0.001), "sed": snappedf(sed, 0.001), "visibles": visibles, "con_ficha": con_ficha}
 
 func poner_estado(d: Dictionary) -> void:
 	hambre = clampf(float(d.get("hambre", 0.8)), 0.0, 1.0)
 	sed = clampf(float(d.get("sed", 0.8)), 0.0, 1.0)
 	visibles = bool(d.get("visibles", true))
+	con_ficha = bool(d.get("con_ficha", visibles))
 	muestra = {"hambre": hambre, "sed": sed}

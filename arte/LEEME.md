@@ -15,6 +15,8 @@ Lo que pongas en esta carpeta reemplaza al dibujo hecho por código. Si un archi
 
 Filas de Malva, de arriba abajo: abajo, abajo-derecha, derecha, arriba-derecha, arriba, arriba-izquierda, izquierda, abajo-izquierda. Pies a 332 px desde el borde de arriba de cada celda.
 
+La cabeza tiene que medir lo mismo en todas las hojas: si en una sale más grande, se nota como un salto al pasar de caminar a correr. Después de cambiar cualquier hoja de Malva corre `.venv/bin/python -B tools/gen_cabezas.py`.
+
 No hace falta armar las hojas a mano: pide a Gemini una tira por dirección y usa `tools/preparar_sprites.py` (ver abajo).
 
 ## Cómo pedirlas a Gemini
@@ -61,14 +63,24 @@ Los dibujos del mapa también se pueden cambiar: `mapa_<id>.png` para un lugar y
 Las instrucciones para Gemini están en el informe de la tarea y en `PROMPTS_GEMINI.md`.
 
 De la playa y el taller también se puede cambiar todo (sección 10 de `PROMPTS_GEMINI.md`):
-- `malva_libreta.png`: una fila de 10 cuadros, 2240 x 384 (celda 224 x 384, pies a 332 px).
+- `malva_libreta.png`: 3 filas de 8 cuadros, 1792 x 1152 (celda 224 x 384, pies a 332 px). El orden está al comienzo de `tools/gen_libreta.py`.
 - `cocotero_1`, `deriva_1`, `rama_1`, `rama_2`, `piedra_1`, `concha_1`, `tela_1` (`.png`): cosas que se repiten.
 - `barco`, `cajas`, `maleta`, `carpa`, `fogata`, `llama_1` a `llama_3`, `mesa`, `poza` (`.png`): cosas únicas. La poza va vista desde arriba.
 - `mat_<id>.png`: el dibujo de un material u objeto en la agenda. Los `id` están en `datos/materiales.json`.
 
 Del pincel y los Borrones:
-- `malva_combate.png`: 8 filas de 8 cuadros, celda 224 x 384, de lado mirando a la derecha, sin el pincel. Filas: barrido, revés, brochazo, voltereta, golpe recibido, giro, guardia y frenada. Si cambian las manos hay que ajustar `datos/pincel_poses.json`.
+- `malva_combate.png`: 8 filas de 8 cuadros, 2304 x 3072 (celda 288 x 384, pies a 332 px), de lado mirando a la derecha, sin el pincel. Filas: barrido, revés, brochazo, voltereta, golpe recibido, giro, guardia y frenada. Si cambian las manos hay que ajustar `datos/pincel_poses.json`.
 - `pincel_malva.png`: el pincel acostado, con la punta a la derecha.
 - `borron`, `tintero`, `rasgon`, `pelusa` (`.png`): 9 cuadros en fila mirando a la izquierda: 2 quieto, 4 al moverse, aviso, ataque y golpeado.
+- `hud_hoja.png` y `hud_gota.png`: las puntas de las barras de aliento y de vida, 96 x 96 o más, fondo transparente.
 - `flor.png`: las 3 flores en fila. `altar_1.png` y `altar_0.png`: el tintero de piedra con y sin pincel.
 - `<id>.png` de cada habilidad: los `id` están en `datos/habilidades.json`.
+
+Gestos de Malva, siempre 8 cuadros por fila y mirando a la derecha. Qué es cada fila está al comienzo de `tools/gen_gestos.py`:
+- `malva_gestos.png`: 6 filas, 1792 x 2304 (celda 224 x 384, pies a 332 px): agacharse, beber, sentarse, calentarse, apoyarse y hablar. Hablar va de frente.
+- `malva_dormir.png`: 2 filas, 2688 x 512 (celda 336 x 256, suelo a 204 px): dormir y despertar.
+- `malva_orilla.png`: 5 filas, 2816 x 1920 (celda 352 x 384, pies a 332 px): cómo despierta en la playa. Tirada, reacciona, de rodillas, marea y se para.
+
+De la cinemática: `cine_<nombre>.png`, con los nombres de `textures/cine/`. Por ejemplo `cine_malva_viaje`, `cine_puerto`, `cine_barco`, `cine_lamina_raiz` (la raíz que grita) y `cine_lamina_sangra` (el árbol que sangra).
+
+**Ojo:** `malva_quieta`, `malva_caminar` y `malva_correr` de esta carpeta las escribe `tools/tinta_malva.py`. Si pones ahí un dibujo definitivo, no vuelvas a correr ese programa: lo reemplazaría.

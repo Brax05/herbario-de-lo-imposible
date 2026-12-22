@@ -6,7 +6,7 @@ const ALTO := 0.50
 const RADIO := 9.0                # metros que alcanza a leer
 const RADIO_LLUVIA := 4.5
 # hombro derecho en la celda de 224 x 384, por direccion: x, y, si mira a la derecha, si queda detras de ella
-const HOMBRO := [[86, 137, 0, 0], [101, 137, 1, 0], [106, 138, 1, 0], [132, 139, 1, 0], [137, 139, 1, 0], [124, 138, 0, 0], [118, 137, 0, 1], [94, 135, 0, 1]]
+const HOMBRO := [[80, 148, 0, 0], [92, 149, 1, 0], [96, 150, 1, 0], [142, 150, 1, 0], [146, 150, 1, 0], [126, 149, 0, 0], [118, 147, 0, 1], [92, 145, 0, 1]]
 # cuanto baja y se corre el hombro al final de cada gesto (mirando a la derecha)
 const GESTO := {"agachar": [28, 62], "beber": [22, 66], "sentar": [-22, 74], "calentar": [-20, 76], "apoyar": [6, 4], "despertar": [-22, 74]}
 
@@ -86,7 +86,7 @@ func _al_hombro(delta: float) -> void:
 		detras = not derecha
 		if not derecha:
 			meta.x = 224.0 - meta.x
-	elif main.anim_state == "gestos" and GESTO.has(g):
+	elif main.anim_state in ["gestos", "dormir"] and GESTO.has(g):
 		var k: float = clampf(main.anim_prev.f / 7.0, 0.0, 1.0) if g not in ["beber", "calentar"] else 1.0
 		var izq: bool = main.gestos.izquierda
 		h = HOMBRO[2]
@@ -97,9 +97,8 @@ func _al_hombro(delta: float) -> void:
 			meta.x = 224.0 - meta.x
 			derecha = false
 			detras = true
-	# sube y baja con el paso, apenas, y llega un poco tarde
-	if main.anim_state in ["caminar", "correr"]:
-		meta.y += (absf(sin(main.step_phase)) - 0.5) * (5.0 if main.corre else 2.2)
+	# va con el cuerpo, y llega un poco tarde
+	meta += main.corrida(main.ANIM_FEET - meta.y)
 	if pos == Vector2.ZERO:
 		pos = meta
 	vel += ((meta - pos) * 420.0 - vel * 34.0) * minf(delta, 0.03)

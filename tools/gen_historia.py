@@ -79,7 +79,7 @@ def retratos():
     m = np.asarray(Image.fromarray((claro * 255).astype("uint8")).filter(ImageFilter.MedianFilter(3)).filter(ImageFilter.GaussianBlur(0.7)), float) / 255
     a[..., 3] *= 1 - m
     r = Image.fromarray(a.astype("uint8"), "RGBA")
-    guarda(r.resize((int(r.width * 1.3), int(r.height * 1.3)), Image.LANCZOS), "textures/cine/malva_viaje.png")
+    guarda(r.resize((int(r.width * 1.3), int(r.height * 1.3)), Image.LANCZOS), "entrada/malva/viaje.png")       # de aqui sale textures/cine/malva_viaje.png: gen_cine.py malva
 
 
 # ------------------------------------------------------------ Lentejo

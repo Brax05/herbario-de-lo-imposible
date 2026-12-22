@@ -131,7 +131,7 @@ func _aparecer(yo: Vector3) -> void:
 		n = 1
 	for intento in 6:
 		var a := a0 + randf_range(-1.0, 1.0)
-		var c := yo + Vector3(cos(a) * 15.0, 0, sin(a) * 12.5)
+		var c := yo + Vector3(cos(a) * 18.5, 0, sin(a) * 15.5)
 		if not _lejos_de_todo(c) or not _sirve(c):
 			continue
 		var quienes: Array = DONDE[Terreno.cual(c)]
@@ -294,7 +294,7 @@ func mover(delta: float, pausado: bool) -> void:
 		var c: Dictionary = TIPOS[b.tipo]
 		var d: Vector3 = yo - b.n.position
 		d.y = 0.0
-		if d.length() > 27.0:
+		if d.length() > 30.0:
 			_quitar(b)
 			continue
 		b.te += dt
