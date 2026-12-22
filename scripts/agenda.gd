@@ -35,6 +35,7 @@ const PAGE := Vector2(500, 640)
 const MATERIALES := 2            # numero de pliego
 const TALLER := 3
 var zorros: RefCounted           # scripts/agenda_zorros.gd
+var arbol: RefCounted            # scripts/agenda_habilidades.gd
 var taller: RefCounted           # scripts/agenda_taller.gd
 var pestanas: Array = []
 var zona_de := ""                # region que muestra la hoja de la zona
@@ -126,6 +127,9 @@ func _ready() -> void:
 	pages.append(taller.pliego_taller())
 	zorros = load("res://scripts/agenda_zorros.gd").new(self)
 	pages.append(zorros.pliego())
+	arbol = load("res://scripts/agenda_habilidades.gd").new(self)
+	pages.append(arbol.pliego())
+	arbol.refrescar()
 	taller.refrescar()
 	main.bolso.cambio.connect(func() -> void:
 		if is_open:
@@ -180,11 +184,11 @@ func _ready() -> void:
 	book.add_child(x)
 	book.move_child(x, flip.get_index())
 	# pestanas sobre el borde de arriba: saltar a cualquier pliego
-	for i in 5:
+	for i in 6:
 		var p := Button.new()
-		p.text = ["La isla", "Especies", "Materiales", "Taller", "Zorros"][i]
-		p.position = Vector2([462, 554, 652, 766, 854][i], -56)
-		p.size = Vector2([90, 96, 112, 86, 92][i], 54)
+		p.text = ["La isla", "Especies", "Materiales", "Taller", "Zorros", "Árbol"][i]
+		p.position = Vector2([376, 468, 566, 680, 768, 862][i], -56)
+		p.size = Vector2([90, 96, 112, 86, 92, 84][i], 54)
 		p.alignment = HORIZONTAL_ALIGNMENT_CENTER
 		p.focus_mode = Control.FOCUS_NONE
 		p.add_theme_font_override("font", f_title)
@@ -568,6 +572,7 @@ func open(en := 0) -> void:
 	taller.elegir()
 	taller.refrescar()
 	zorros.refrescar()
+	arbol.refrescar()
 	busy = true
 	is_open = true
 	_medir_zonas()

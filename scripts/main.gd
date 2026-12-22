@@ -162,6 +162,10 @@ var aldea: RefCounted            # scripts/aldea.gd: puente, vigia y aldea de lo
 var parajes: RefCounted          # los lugares de las regiones nuevas y sus jefes
 var regiones: Node               # lo que cierra cada region y como se abre
 var bichos: RefCounted           # scripts/bichos.gd: cangrejos, ranas y conejos
+var habilidades: RefCounted      # scripts/habilidades.gd: el arbol del pincel
+var enemigos: RefCounted         # scripts/enemigos.gd: los Borrones
+var combate: RefCounted          # scripts/combate.gd: el pincel, la voltereta y la vida
+var sonidos: RefCounted          # scripts/sonidos.gd: que suena en cada lugar
 var fox: Node3D
 var fox_mat: ShaderMaterial
 var fox_ani: Animado
@@ -240,6 +244,9 @@ func _ready() -> void:
 	_make_audio()
 	_update_chunks(true)
 	_update_paint(true)
+	habilidades = load("res://scripts/habilidades.gd").new(self)
+	enemigos = load("res://scripts/enemigos.gd").new(self)
+	combate = load("res://scripts/combate.gd").new(self)
 	agenda = CanvasLayer.new()
 	agenda.set_script(load("res://scripts/agenda.gd"))
 	agenda.main = self
@@ -260,6 +267,7 @@ func _ready() -> void:
 	add_child(regiones)
 	regiones.preparar(self)
 	bichos = load("res://scripts/bichos.gd").new(self)
+	sonidos = load("res://scripts/sonidos.gd").new(self)
 	if OS.has_environment("AGENDA_T"):   # prueba rapida de la agenda
 		var t0 := float(OS.get_environment("AGENDA_T"))
 		agenda_events = [[t0, "open"], [t0 + 3.6, "turn"], [t0 + 6.3, "close"]]
@@ -267,9 +275,16 @@ func _ready() -> void:
 	partida = Partida.new()
 	partida.preparar(self)
 	add_child(partida)
-	bolso.fabricado.connect(func(_id: String) -> void: partida.pronto())
-	bolso.nuevo.connect(func(_m: Dictionary) -> void: partida.pronto())
-	lugares.descubierto.connect(func(_l: Dictionary) -> void: partida.pronto())
+	# lo que anota tambien le da pigmento para el arbol
+	bolso.fabricado.connect(func(_id: String) -> void:
+		habilidades.sumar(2, false)
+		partida.pronto())
+	bolso.nuevo.connect(func(_m: Dictionary) -> void:
+		habilidades.sumar(2, false)
+		partida.pronto())
+	lugares.descubierto.connect(func(_l: Dictionary) -> void:
+		habilidades.sumar(3, false)
+		partida.pronto())
 	if "--sinmenu" in OS.get_cmdline_user_args():
 		continuar = partida.hay()
 		_on_start_game("--historia" in OS.get_cmdline_user_args())
@@ -307,12 +322,12 @@ func _make_audio() -> void:
 	var m: AudioStreamWAV = load("res://audio/musica_exploracion.wav")
 	m.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	m.loop_begin = 0
-	m.loop_end = int(m.data.size() / 2)
+	m.loop_end = int(m.get_length() * m.mix_rate)
 	music = AudioStreamPlayer.new()
 	music.stream = m
 	music.bus = "Musica"
 	add_child(music)
-	for n in ["tomar", "fabricar", "pagina", "agenda_abrir", "agenda_cerrar", "mapa_pinta", "ui_click", "beber", "comer", "trueno"]:
+	for n in ["tomar", "fabricar", "pagina", "agenda_abrir", "agenda_cerrar", "mapa_pinta", "ui_click", "beber", "comer", "trueno", "golpe_aire_1", "golpe_aire_2", "golpe_pincel", "golpe_fuerte", "pintar", "rodar", "herida", "especial", "escupe", "marca", "mejora", "frena", "borron"]:
 		var ap := AudioStreamPlayer.new()
 		ap.stream = load("res://audio/%s.wav" % n)
 		ap.bus = "Efectos"
@@ -325,7 +340,7 @@ func cielo_bucle(n: String) -> AudioStreamPlayer:
 	var w: AudioStreamWAV = load("res://audio/%s.wav" % n)
 	w.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	w.loop_begin = 0
-	w.loop_end = int(w.data.size() / 2)
+	w.loop_end = int(w.get_length() * w.mix_rate)
 	var ap := AudioStreamPlayer.new()
 	ap.stream = w
 	ap.volume_db = -60.0
@@ -618,7 +633,7 @@ func _load_animations() -> void:
 	if anims.is_empty():
 		return
 	# La libreta (24 cuadros en 3 filas) y los gestos (8 x 8): arte/ o los de tools/gen_libreta.py y tools/gen_gestos.py
-	for n: String in ["libreta", "gestos"]:
+	for n: String in ["libreta", "gestos", "combate"]:
 		for src: String in ["arte", "textures/anim"]:
 			var t := _sheet("res://%s/malva_%s.png" % [src, n])
 			if t != null:
@@ -1140,7 +1155,7 @@ func _make_ambience() -> void:
 	var amb: AudioStreamWAV = load("res://audio/ambiente.wav")
 	amb.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	amb.loop_begin = 0
-	amb.loop_end = int(amb.data.size() / 2)
+	amb.loop_end = int(amb.get_length() * amb.mix_rate)
 	var ap := AudioStreamPlayer.new()
 	ap.stream = amb
 	ap.volume_db = -6.0
@@ -1679,13 +1694,31 @@ func _chocar(p: Vector3, radio := RADIO_MALVA, malva := true) -> Vector3:
 			for dx in range(-1, 2):
 				for o: Array in solidos.get(c + Vector2i(dx, dz), []):
 					p = _empujar(p, o, radio, malva)
-		for o: Array in solidos_fijos:
+		for o: Array in _fijos_de(c):
 			p = _empujar(p, o, radio, malva)
 		for o: Array in solidos_vivos:
 			p = _empujar(p, o, radio, malva)
 		if p == p0:
 			break
 	return p
+
+# los fijos de toda la isla son muchos: se reparten por tramo una vez, y de nuevo solo si aparece o se va alguno
+var fijos_por := {}
+var fijos_n := -1
+func _fijos_de(c: Vector2i) -> Array:
+	if fijos_n != solidos_fijos.size():
+		fijos_n = solidos_fijos.size()
+		fijos_por.clear()
+		for o: Array in solidos_fijos:
+			var a: Vector2 = o[0]
+			var b: Vector2 = o[2] if o[2] != null else a
+			var m := Vector2.ONE * (float(o[1]) + 3.0)      # 3 m de sobra para el que choca
+			var de := _chunk_of(Vector3(minf(a.x, b.x) - m.x, 0, minf(a.y, b.y) - m.y))
+			var ha := _chunk_of(Vector3(maxf(a.x, b.x) + m.x, 0, maxf(a.y, b.y) + m.y))
+			for z in range(de.y, ha.y + 1):
+				for x in range(de.x, ha.x + 1):
+					fijos_por.get_or_add(Vector2i(x, z), []).append(o)
+	return fijos_por.get(c, [])
 
 var solidos_vivos: Array = []     # personajes: se mueven, su dueno los actualiza
 
@@ -2078,10 +2111,12 @@ func _place_camera(k: float) -> void:
 	elif parajes != null and parajes.cuanto > 0.0:      # ante algo grande la vista se aleja sola, hasta que quepa
 		lejos.y += parajes.cuanto * 1.02
 		target.z -= parajes.cuanto * 0.34
+	elif combate != null and combate.pelea > 0.0:         # peleando abre un poco, para ver quien viene
+		lejos.y += 1.6 * smoothstep(0.0, 1.0, combate.pelea)
 	cam_target = target if cam_target == Vector3.INF else cam_target.lerp(target, k)
 	cam_lejos = lejos if k >= 1.0 else cam_lejos.lerp(lejos, k * 0.6)
 	pr = deg_to_rad(cam_lejos.x)
-	camera.position = cam_target + Vector3(0, sin(pr), cos(pr)) * cam_lejos.y
+	camera.position = cam_target + Vector3(0, sin(pr), cos(pr)) * cam_lejos.y + (combate.sacude(get_process_delta_time()) if combate != null else Vector3.ZERO)
 	camera.rotation = Vector3(-pr, 0, 0)
 
 # para el equipo: muestra todos los lugares, o vuelve a lo que Malva sabe
@@ -2112,6 +2147,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif e is InputEventScreenTouch and e.pressed:
 			agenda.turn(1 if e.position.x > get_viewport().get_visible_rect().size.x * 0.5 else -1)
 		return
+	if _pelear(e):
+		return
 	if e.is_action_pressed("tomar"):
 		recoleccion.tomar()
 	elif e.is_action_pressed("camara"):
@@ -2129,6 +2166,27 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif e.keycode >= KEY_1 and e.keycode <= KEY_4:
 			view_index = e.keycode - KEY_1
 			_apply_view()
+
+# pintar, rodar y girar; el clic apunta hacia donde esta el cursor
+func _pelear(e: InputEvent) -> bool:
+	if e.is_action_pressed("atacar"):
+		combate.pedir("golpe")
+	elif e.is_action_pressed("rodar"):
+		combate.pedir("rueda")
+	elif e.is_action_pressed("remolino"):
+		combate.pedir("remolino")
+	elif e is InputEventMouseButton and e.pressed and e.device != InputEvent.DEVICE_ID_EMULATION and not controles.tactil:
+		if e.button_index == MOUSE_BUTTON_LEFT:
+			var de := camera.project_ray_origin(e.position)
+			var va := camera.project_ray_normal(e.position)
+			combate.pedir("golpe", de - va * (de.y / va.y) if va.y < -0.01 else Vector3.INF)
+		elif e.button_index == MOUSE_BUTTON_RIGHT:
+			combate.pedir("rueda")
+		else:
+			return false
+	else:
+		return false
+	return true
 
 # no puede caminar ni usar nada
 func parada() -> bool:
@@ -2158,13 +2216,16 @@ func _process(delta: float) -> void:
 		var dir2: Vector2 = controles.direccion()
 		move = Vector3(dir2.x, 0, dir2.y)
 		running = controles.corriendo()
+	controles.con_pincel = combate.tiene
+	controles.con_giro = combate.tiene and habilidades.tiene("salpicon")
 	controles.mostrar(not in_menu and not en_escena, agenda.is_open)
 	if gestos.actual() == "calentar" and move.length() > 0.3 and not en_escena:
 		gestos.soltar(gestos.PARARSE)       # sentada junto al fuego: se levanta al querer caminar
 	if parada():
 		move = Vector3.ZERO
-	_move_player(move, delta)
 	var pausado: bool = in_menu or agenda.is_open or en_escena
+	combate.mover(delta, pausado or gestos.traba)
+	_move_player(move, delta)
 	cielo.avanzar(delta, pausado)
 	necesidades.avanzar(delta, pausado)
 	_update_fauna(delta)
@@ -2177,6 +2238,9 @@ func _process(delta: float) -> void:
 	regiones.mover(delta)
 	parajes.mover(delta)
 	bichos.mover(delta)
+	enemigos.mover(delta, pausado)
+	combate.seguir_mano()
+	sonidos.mover(delta)
 	lentejo_n.mover(delta)
 	historia.avanzar(delta)
 	fisica.mover(delta)
@@ -2227,7 +2291,8 @@ func _process(delta: float) -> void:
 	elif controles.tactil or agenda.is_open or en_escena or not historia.con_libreta:
 		hud.text = ""
 	else:
-		hud.text = "WASD: mover   Shift: correr   E: usar   F: comer   Tab: agenda   C: vista (%s)   F3: rendimiento" % view_names[view_index]
+		var pinta := "   J: pintar   K: rodar" + ("   R: giro" if controles.con_giro else "") if combate.tiene else ""
+		hud.text = "WASD: mover   Shift: correr   E: usar   F: comer%s   Tab: agenda   C: vista (%s)" % [pinta, view_names[view_index]]
 
 # Las 4 plantas que brillan mas cercanas tinen a Malva y al zorro
 func _update_luces(delta: float) -> void:
@@ -2260,6 +2325,9 @@ func _move_player(move: Vector3, delta: float) -> void:
 	var want := Vector3.ZERO
 	if fuerza > 0.01:
 		want = move.normalized() * top * _entre_matas(player.position) * necesidades.factor()
+		if running and habilidades.tiene("pies_ligeros"):
+			want *= 1.08
+	combate.revisar_vuelta(want)
 	# Resorte sin rebote sobre la velocidad: no arranca, dobla ni para en seco
 	var w := empuje if want.length() > 0.01 else freno
 	var prev_vel := vel
@@ -2270,6 +2338,10 @@ func _move_player(move: Vector3, delta: float) -> void:
 	acel = (acel - dif * w) * baja
 	if want == Vector3.ZERO and vel.length() < 0.03:
 		vel = Vector3.ZERO
+		acel = Vector3.ZERO
+	var manda: Vector3 = combate.velocidad()      # golpe, voltereta o patinazo
+	if manda != Vector3.INF:
+		vel = manda
 		acel = Vector3.ZERO
 	var antes := player.position
 	player.position = Terreno.fuera_del_agua(_chocar(player.position + vel * delta))
@@ -2285,7 +2357,7 @@ func _move_player(move: Vector3, delta: float) -> void:
 				golpeo = false
 		else:
 			golpe_t = 0.0
-			if not golpeo and want.length() > 1.2 and real.length() < want.length() * 0.35 and rapidez > 1.4:
+			if not golpeo and manda == Vector3.INF and want.length() > 1.2 and real.length() < want.length() * 0.35 and rapidez > 1.4:
 				golpeo = true
 				_golpear(tope, rapidez > 3.2)
 		if real.length() < vel.length() - 0.01:
@@ -2345,6 +2417,13 @@ var vel_anim := 0.0
 func _move_animated(spd: float, _k: float, delta: float) -> void:
 	vel_anim = lerpf(vel_anim, spd, 1.0 - exp(-18.0 * delta))
 	fundido = maxf(0.0, fundido - delta / fundido_s)
+	if combate.animar():
+		libreta_f = -1.0
+		step_phase = TAU * 0.30
+		idle_t = 0.01
+		malva_mat.set_shader_parameter("b_mix", fundido)
+		player_model.rotation.z = lerpf(player_model.rotation.z, 0.0, 1.0 - exp(-14.0 * delta))
+		return
 	if gestos.activo() and (gestos.traba or spd < 0.4) and libreta_f < 0.0 and not leyendo:
 		gestos.mover(delta)
 		step_phase = TAU * 0.30
@@ -2464,8 +2543,11 @@ func _footstep(left: bool, _spd: float) -> void:
 	f.age = 0.0
 	var ap: AudioStreamPlayer = step_players[step_next]
 	step_next = (step_next + 1) % step_players.size()
-	ap.pitch_scale = randf_range(0.85, 1.15) * (1.1 if running else 1.0)
+	ap.stream = sonidos.de_paso(player.position)
+	ap.pitch_scale = randf_range(0.88, 1.12) * (1.06 if running else 1.0)
 	ap.volume_db = -7.0 if running else -11.0
+	if corre and _spd > 3.6:
+		combate.polvo(player.position + side - dir * 0.2, -dir * 0.5, 1)
 	ap.play()
 
 # ---------- zorro y ambiente ----------

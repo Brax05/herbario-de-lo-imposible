@@ -625,6 +625,40 @@
   "mira_corazon": [
    "duda",
    "Con una parte de esta energía podría encender una baliza. Pero no hoy."
+  ],
+  "pincel_1": [
+   "contento",
+   "Junto a la piedra hay un tintero. De los grandes. Y no está seco.",
+   "lentejo"
+  ],
+  "pincel_2": [
+   "susto",
+   "Un pincel. Pesa lo justo. Y mi pelo gotea hacia él."
+  ],
+  "pincel_3": [
+   "duda",
+   "Algo se movió en la tinta. Tres algos."
+  ],
+  "pincel_rumor": [
+   "contento",
+   "En la ruina donde nos conocimos quedó un tintero. Y algo adentro. Deberías mirar.",
+   "lentejo"
+  ],
+  "primer_borron": [
+   "sonrisa",
+   "No lo borré. Lo pinté. Y ahora hay una flor."
+  ],
+  "primer_golpe": [
+   "enojo",
+   "¡Ay! Mancha. Y no sale."
+  ],
+  "habilidad_lista": [
+   "sonrisa",
+   "Junté pigmento. En la agenda hay un árbol a medio pintar."
+  ],
+  "desmayo": [
+   "duda",
+   "Me quedé sin tinta. Descansé un rato. Anotado: esquivar."
   ]
  },
  "charlas": {
@@ -1426,6 +1460,48 @@
     "cria",
     "habla",
     "Yo también tengo una libreta. Es una hoja. De árbol."
+   ]
+  ],
+  "borrones": [
+   [
+    "malva",
+    "susto",
+    "¿Qué eran?"
+   ],
+   [
+    "lentejo",
+    "",
+    "Borrones. Lo que queda cuando alguien tacha una palabra."
+   ],
+   [
+    "lentejo",
+    "",
+    "No son malos. Tienen hambre de color. Y tú andas goteando."
+   ],
+   [
+    "malva",
+    "duda",
+    "No quiero matar nada. Vine a dibujar."
+   ],
+   [
+    "lentejo",
+    "",
+    "No los mataste. Los terminaste de dibujar. Mira las flores."
+   ],
+   [
+    "malva",
+    "sonrisa",
+    "Entonces el pincel se queda."
+   ],
+   [
+    "lentejo",
+    "",
+    "Dejan pigmento. Los que escribían aquí pintaban con él lo que aprendían, en forma de árbol."
+   ],
+   [
+    "malva",
+    "sonrisa",
+    "Lo pego en la agenda. Una página nueva."
    ]
   ]
  }

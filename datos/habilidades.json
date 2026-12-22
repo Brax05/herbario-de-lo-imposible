@@ -1,0 +1,27 @@
+{
+ "_leeme": "Arbol de habilidades del pincel. Cada una necesita la anterior de su rama. cuesta = pigmento. Lo que hace cada id esta en el codigo (buscar habilidades.tiene). Dibujos: arte/<id>.png o textures/habilidades/<id>.png.",
+ "ramas": [
+  {"id": "pincel", "nombre": "Pincel", "color": "7b4fa0"},
+  {"id": "botanica", "nombre": "Botánica", "color": "6f8f45"},
+  {"id": "supervivencia", "nombre": "Supervivencia", "color": "b5654a"},
+  {"id": "ingenieria", "nombre": "Ingeniería antigua", "color": "7a8794"},
+  {"id": "idioma", "nombre": "Idioma", "color": "c98a3c"}
+ ],
+ "habilidades": [
+  {"id": "trazo_largo", "rama": "pincel", "nombre": "Trazo largo", "cuesta": 3, "que": "El pincel llega un cuarto más lejos.", "nota": "Es el codo, no el brazo. Tardé un naufragio en entenderlo."},
+  {"id": "tinta_marca", "rama": "pincel", "nombre": "Tinta que marca", "cuesta": 6, "que": "Todos los golpes dejan gotas moradas en el Borrón. Marcado, recibe más daño por más tiempo.", "nota": "Mi pelo destiñe. Por fin sirve de algo."},
+  {"id": "salpicon", "rama": "pincel", "nombre": "Salpicón", "cuesta": 10, "que": "Un remolino que pinta todo alrededor.", "nota": "Pararse al centro. Avisar a Lentejo antes."},
+  {"id": "manos_verdes", "rama": "botanica", "nombre": "Manos verdes", "cuesta": 3, "que": "Saco uno más de cada planta.", "nota": "Se corta sobre el nudo. Siempre sobre el nudo."},
+  {"id": "buen_comer", "rama": "botanica", "nombre": "Buen comer", "cuesta": 6, "que": "La comida llena la mitad más y cura el doble.", "nota": "Bayas machacadas con sal. No es un postre, pero casi."},
+  {"id": "brote_rapido", "rama": "botanica", "nombre": "Brote rápido", "cuesta": 10, "que": "Lo que recolecto vuelve a crecer en la mitad del tiempo.", "nota": "Les hablo. Es por el aliento. Debe ser."},
+  {"id": "pies_ligeros", "rama": "supervivencia", "nombre": "Pies ligeros", "cuesta": 3, "que": "La voltereta llega más lejos y vuelve antes. Corro un poco más rápido.", "nota": "Aprendí mirando conejos."},
+  {"id": "cuero_duro", "rama": "supervivencia", "nombre": "Cuero duro", "cuesta": 6, "que": "Aguanto dos golpes más.", "nota": "Remendé el chaleco. Y un poco a mí."},
+  {"id": "fuego_lento", "rama": "supervivencia", "nombre": "Fuego lento", "cuesta": 10, "que": "El hambre y la sed bajan un tercio más despacio.", "nota": "Comer sentada. Beber antes de tener sed."},
+  {"id": "virola", "rama": "ingenieria", "nombre": "Virola antigua", "cuesta": 3, "que": "Cada golpe pinta un tercio más.", "nota": "El metal del pincel tiene el mismo círculo que la ruina."},
+  {"id": "resorte", "rama": "ingenieria", "nombre": "Resorte", "cuesta": 6, "que": "Los golpes salen más rápido.", "nota": "Lo saqué de una lámpara antigua. Pido perdón a la lámpara."},
+  {"id": "espejo", "rama": "ingenieria", "nombre": "Laca de espejo", "cuesta": 10, "que": "Si golpeo la tinta que me escupen, vuelve a quien la escupió.", "nota": "Ángulo de entrada igual a ángulo de salida. Eso sí tiene explicación."},
+  {"id": "paso_zorro", "rama": "idioma", "nombre": "Paso de zorro", "cuesta": 3, "que": "Los animales se asustan menos y los Borrones tardan más en verme.", "nota": "Se apoya primero el borde del pie."},
+  {"id": "buen_trato", "rama": "idioma", "nombre": "Buen trato", "cuesta": 6, "que": "El comerciante zorro me da uno más en cada trueque.", "nota": "Todo está en cómo se dice «mirra»."},
+  {"id": "lectura_larga", "rama": "idioma", "nombre": "Lectura larga", "cuesta": 10, "que": "Lentejo lee más lejos, y señala al Borrón que va a atacar: golpearlo justo ahí vale doble.", "nota": "Dice que siempre pudo. Que no le había preguntado."}
+ ]
+}

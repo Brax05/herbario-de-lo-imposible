@@ -8,7 +8,7 @@ extends Node
 # Con -- --sinmenu (pruebas) no guarda, salvo que se indique otra carpeta: --guardar-en=user://prueba
 
 const VERSION := 2            # la 1 (antes de la historia) se convierte al cargar
-const PARTES := ["cielo", "necesidades", "dialogos", "aldea", "historia", "regiones"]      # cosas de main con estado() y poner_estado()
+const PARTES := ["cielo", "necesidades", "dialogos", "aldea", "habilidades", "combate", "historia", "regiones"]      # cosas de main con estado() y poner_estado()
 const CADA_S := 60.0
 
 var main: Node

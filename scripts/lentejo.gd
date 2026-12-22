@@ -73,12 +73,20 @@ func mover(delta: float) -> void:
 
 func _al_hombro(delta: float) -> void:
 	var g: String = main.gestos.actual()
-	mi.visible = g != "dormir" and not (g == "despertar" and main.anim_prev.f < 5.0)
+	# en la voltereta se mete en la concha y no se ve
+	mi.visible = main.combate.accion != "rueda" and g != "dormir" and not (g == "despertar" and main.anim_prev.f < 5.0)
 	var h: Array = HOMBRO[0 if main.anim_state == "libreta" or g == "hablar" else main.anim_row]
 	var meta := Vector2(h[0], h[1])
 	var derecha: bool = h[2] == 1
 	var detras: bool = h[3] == 1
-	if main.anim_state == "gestos" and GESTO.has(g):
+	if main.anim_state == "combate" and not main.combate.poses.is_empty():
+		var q: Array = main.combate.pose()
+		meta = Vector2(q[4], q[5] - 8.0)
+		derecha = main.anim_prev.e < 0.5
+		detras = not derecha
+		if not derecha:
+			meta.x = 224.0 - meta.x
+	elif main.anim_state == "gestos" and GESTO.has(g):
 		var k: float = clampf(main.anim_prev.f / 7.0, 0.0, 1.0) if g not in ["beber", "calentar"] else 1.0
 		var izq: bool = main.gestos.izquierda
 		h = HOMBRO[2]
@@ -118,10 +126,13 @@ func _leer(delta: float) -> void:
 	if main.cielo.lluvia > 0.4 and quieta_t > 1.2:
 		main.historia.una_vez("lentejo_empanado")
 
+func _radio() -> float:
+	return (RADIO_LLUVIA if main.cielo.lluvia > 0.4 else RADIO) * (1.45 if main.habilidades.tiene("lectura_larga") else 1.0)
+
 func _buscar() -> void:
 	marcas.clear()
 	var yo: Vector3 = main.player.position
-	var r := RADIO_LLUVIA if main.cielo.lluvia > 0.4 else RADIO
+	var r := _radio()
 	for f: Dictionary in main.recoleccion.a_la_vista():
 		var d: float = f.p.distance_to(yo)
 		if d < r and not main.recoleccion.agotada(f) and (f.mat != "fibra" or d < 3.0):
@@ -133,7 +144,7 @@ func _buscar() -> void:
 func dibujar(capa: Control) -> void:
 	if marca_a <= 0.01 or donde != "hombro":
 		return
-	var r := RADIO_LLUVIA if main.cielo.lluvia > 0.4 else RADIO
+	var r := _radio()
 	for m: Array in marcas:
 		var f: Dictionary = m[1]
 		var entra := clampf(marca_a * 2.2 - m[0] / r, 0.0, 1.0)

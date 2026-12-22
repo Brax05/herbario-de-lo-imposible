@@ -433,10 +433,15 @@ func _ofrecer() -> void:
 	for i in ofertas.size():
 		var o: Array = ofertas[i]
 		var b: Bolso = main.bolso
-		op.append(["%d %s por %d %s  (tengo %d)" % [o[1], _nom(o[0], o[1]), o[3], _nom(o[2], o[3]), b.cuantos(o[0])], "trueque_%d" % i])
+		var da := _recibe(o)
+		op.append(["%d %s por %d %s  (tengo %d)" % [o[1], _nom(o[0], o[1]), da, _nom(o[2], da), b.cuantos(o[0])], "trueque_%d" % i])
 	op.append(["Hoy no, gracias", "trueque_fin"])
 	var c: Dictionary = main.dialogos.datos.charlas
 	c["trueque"] = [["comerciante", "habla", "¿Qué cambiamos hoy?"], {"opciones": op}]
+
+# con "Buen trato" da uno mas
+func _recibe(o: Array) -> int:
+	return int(o[3]) + (1 if main.habilidades.tiene("buen_trato") else 0)
 
 func _nom(id: String, n: int) -> String:
 	var s: String = String(main.bolso.por_id[id].nombre).to_lower()
@@ -452,7 +457,7 @@ func _cambiar(i: int) -> String:
 	if b.lleno(o[2]):
 		return "trueque_lleno"
 	b.tiene[o[0]] = b.cuantos(o[0]) - o[1]
-	b.guardar(o[2], o[3])
+	b.guardar(o[2], _recibe(o))
 	b.cambio.emit()
 	main._sfx("tomar")
 	_ofrecer()

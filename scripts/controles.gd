@@ -19,11 +19,16 @@ const BOTONES := {
 	"tomar": [[KEY_E, KEY_SPACE], JOY_BUTTON_A],
 	"comer": [[KEY_F], JOY_BUTTON_X],
 	"camara": [[KEY_C], JOY_BUTTON_RIGHT_STICK],
+	"atacar": [[KEY_J], JOY_BUTTON_RIGHT_SHOULDER],      # tambien el clic izquierdo (main._unhandled_input)
+	"rodar": [[KEY_K], JOY_BUTTON_LEFT_SHOULDER],        # y el derecho
+	"remolino": [[KEY_R], JOY_BUTTON_LEFT_STICK],
 }
 
 var tactil := false
 var con_mando := false       # lo ultimo que toco fue un mando: los carteles muestran sus botones
 var b_tomar: TouchScreenButton
+var con_pincel := false      # ya puede pelear
+var con_giro := false        # aprendio el salpicon
 var sin_agenda := false      # todavia no encuentra su libreta
 var verbo := ""              # lo que haria el boton de tomar; "" si no hay nada cerca
 var palanca: VirtualJoystick
@@ -78,7 +83,10 @@ func _ready() -> void:
 	add_child(palanca)
 	_boton("agenda", "Agenda", Vector2(125, 305))
 	_boton("camara", "Vista", Vector2(125, 412))
-	b_tomar = _boton("tomar", "Tomar", Vector2(165, 570), 1.3)
+	b_tomar = _boton("tomar", "Tomar", Vector2(125, 520), 1.15)
+	_boton("atacar", "Pintar", Vector2(135, 636), 1.35)
+	_boton("rodar", "Rodar", Vector2(272, 652), 1.1)
+	_boton("remolino", "Giro", Vector2(252, 540))
 	get_viewport().size_changed.connect(_ubicar)
 	_ubicar()
 
@@ -142,6 +150,9 @@ func mostrar(jugando: bool, agenda_abierta: bool) -> void:
 		botones[0][0].visible = not sin_agenda
 		botones[1][0].visible = not agenda_abierta
 		b_tomar.visible = verbo != "" and not agenda_abierta
+		botones[3][0].visible = con_pincel and not agenda_abierta
+		botones[4][0].visible = con_pincel and not agenda_abierta
+		botones[5][0].visible = con_giro and not agenda_abierta
 
 # Direccion con fuerza de 0 a 1 (la palanca y el mando son graduales)
 func direccion() -> Vector2:

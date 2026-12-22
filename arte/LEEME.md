@@ -65,3 +65,10 @@ De la playa y el taller también se puede cambiar todo (sección 10 de `PROMPTS_
 - `cocotero_1`, `deriva_1`, `rama_1`, `rama_2`, `piedra_1`, `concha_1`, `tela_1` (`.png`): cosas que se repiten.
 - `barco`, `cajas`, `maleta`, `carpa`, `fogata`, `llama_1` a `llama_3`, `mesa`, `poza` (`.png`): cosas únicas. La poza va vista desde arriba.
 - `mat_<id>.png`: el dibujo de un material u objeto en la agenda. Los `id` están en `datos/materiales.json`.
+
+Del pincel y los Borrones:
+- `malva_combate.png`: 8 filas de 8 cuadros, celda 224 x 384, de lado mirando a la derecha, sin el pincel. Filas: barrido, revés, brochazo, voltereta, golpe recibido, giro, guardia y frenada. Si cambian las manos hay que ajustar `datos/pincel_poses.json`.
+- `pincel_malva.png`: el pincel acostado, con la punta a la derecha.
+- `borron`, `tintero`, `rasgon`, `pelusa` (`.png`): 9 cuadros en fila mirando a la izquierda: 2 quieto, 4 al moverse, aviso, ataque y golpeado.
+- `flor.png`: las 3 flores en fila. `altar_1.png` y `altar_0.png`: el tintero de piedra con y sin pincel.
+- `<id>.png` de cada habilidad: los `id` están en `datos/habilidades.json`.

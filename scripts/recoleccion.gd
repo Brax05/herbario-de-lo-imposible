@@ -285,9 +285,11 @@ func tomar() -> void:
 		f.hacer.call()
 		return
 	var n := rng.randi_range(1, 2) if f.mat in ["fibra", "hoja_ancha"] else rng.randi_range(2, 3) if f.mat == "baya" else 1
+	if main.habilidades.tiene("manos_verdes") and f.mat in ["fibra", "hoja_ancha", "baya", "resina"]:
+		n += 1
 	var entra := bolso.guardar(f.mat, n)
 	if not f.has("cosa"):
-		agotado[f.clave] = -1.0 if f.mat == "tela" else reloj + float(bolso.datos.recupera_s)
+		agotado[f.clave] = -1.0 if f.mat == "tela" else reloj + float(bolso.datos.recupera_s) * (0.5 if main.habilidades.tiene("brote_rapido") else 1.0)
 	gesto = GESTO_S
 	main.gestos.hacer(main.gestos.TOMAR if f.alto < 1.3 or f.tipo == "bayas" or f.tipo in DEL_SUELO or f.tipo == "brillo" else main.gestos.ALCANZAR, f.p)
 	cerca = {}
@@ -362,6 +364,7 @@ func flotar(texto: String, color: Color, espera := 0.0) -> void:
 # circulo de tinta con la tecla, sobre lo que se puede tomar
 func _dibujar() -> void:
 	main.lentejo_n.dibujar(capa)
+	main.enemigos.dibujar(capa)
 	if main.playa.frotando:
 		_dibujar_frota()
 		return

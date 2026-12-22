@@ -219,6 +219,7 @@ En `despertar`, `esconderse`, `golpe`, `vencido` y otras que no se repiten, camb
 - **Lugares** (`arte/<nombre>.png`): `templo`, `mina`, `maquina_0` dormida y `maquina_1` despierta, `torre_reloj`, `torre_cupula`, `arco`, `casa_hundida`, `estela`, `archivo`, `puerta_0` cerrada y `puerta_1` abierta, `nido`, `cristal_rio`, `monton_1`, `monton_2`, `derrumbe`. Los que se encienden llevan además `<nombre>_luz`, del mismo tamaño y solo con las luces.
 - **Plantas y rocas de las regiones nuevas**: los nombres están en `textures/regiones/`.
 - **Animales chicos** (`arte/<nombre>.png`): una fila de cuadros iguales, mirando a la izquierda. `conejo` 8, `rana` 7, `cangrejo` 8, `cabra` 12, `lagartija` 9, `libelula` 4, `polilla` 4. Qué es cada cuadro está al comienzo de `tools/gen_animales.py`.
+- **Combate de Malva** (`arte/malva_combate.png`) y **Borrones** (`arte/borron.png`, `tintero`, `rasgon`, `pelusa`): el orden de los cuadros está al final de `arte/LEEME.md`.
 
 ## Fuera de esta versión
-Peleas con los jefes, conversaciones y encargos en las regiones nuevas, tejones y búhos como personajes (hoy hay luz, golpes y fichas, pero nadie sale), elegir dónde va el campamento, viaje rápido, árbol de habilidades, invernadero, Malva caminando con poncho y voces grabadas.
+Peleas con los jefes, conversaciones y encargos en las regiones nuevas, tejones y búhos como personajes (hoy hay luz, golpes y fichas, pero nadie sale), elegir dónde va el campamento, viaje rápido, invernadero, Malva caminando con poncho y voces grabadas.

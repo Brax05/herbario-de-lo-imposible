@@ -12,6 +12,7 @@ Proyecto de Godot 4.7 (la palanca táctil necesita esa versión o una más nueva
 - WASD, flechas o mando: mover a Malva. Shift o botón B: correr.
 - En celular: palanca en la mitad izquierda (hasta el borde corre) y botones Agenda, Vista y Tomar (este aparece cuando hay algo cerca). Para probarlo en el computador: `godot --path . -- --tactil`.
 - E, espacio o botón A: tomar lo que está al lado, o usar la mesa de trabajo.
+- J, clic izquierdo o RB: pintar (atacar). K, clic derecho o LB: rodar. R o pulsar la palanca izquierda: giro, si ya lo aprendió. En celular: botones Pintar, Rodar y Giro.
 - C: cambiar de vista. F3: ver FPS.
 - Tab, M o clic en el minimapa: abrir y cerrar la agenda. Q / E, flechas o tocar una hoja: pasar página; las pestañas de arriba saltan a cualquier pliego. Esc: cerrar.
 - En el mapa de la agenda: rueda, dos dedos o los botones + y − para acercar, arrastrar para mover, clic en un lugar para leer su nota.
@@ -20,6 +21,12 @@ Proyecto de Godot 4.7 (la palanca táctil necesita esa versión o una más nueva
 - 1 a 4: cámara Exploración (55°, 18 m), Recolección (50°, 9 m), Jefe (58°, 24 m) y Vista de prueba (60°, 42 m).
 
 ## Qué tiene
+- **Pincel y combate** (`scripts/combate.gd`): tres golpes encadenados, voltereta, giro, vida, desmayo, patinazo y polvo. Los tiempos, alcances y daños están en `GOLPES`. El pincel es un dibujo aparte que sigue la mano según `datos/pincel_poses.json`.
+- **Borrones** (`scripts/enemigos.gd`): cuatro enemigos chicos. Sus números están en `TIPOS` y quién vive en cada región, en `DONDE`. Aparecen al caminar, lejos de la base, la aldea y los lugares.
+- **Árbol de habilidades** (`scripts/habilidades.gd`, `scripts/agenda_habilidades.gd`, `datos/habilidades.json`): sexto pliego de la agenda. Se paga con pigmento.
+- **Sonido por lugar** (`scripts/sonidos.gd`, `tools/gen_sonidos.py`): fondo por región, lugares que suenan, pasos según el suelo y tambores al pelear.
+- **Cinemática en acuarela** (`scripts/cinematica.gd`, `shaders/cine_acuarela.gdshader`, `tools/gen_cine.py`): cada lámina se dibuja a tinta, se pinta y termina en una orilla de papel. La línea tiembla como redibujada a mano.
+- Dibujos nuevos: `tools/gen_combate.py` (Malva) y `tools/gen_enemigos.py` (Borrones, pincel, tintero, iconos).
 - **Menú de inicio**: un claro pintado y vivo. El suelo se pinta solo y las plantas brotan; se mecen y se apartan con el mouse o el dedo. Malva respira y mira hacia el menú, el zorro se asoma (y se esconde si eliges "Salir"), las plantas brillan más con "Nueva partida". Cada tanto cae una gota de acuarela morada transparente que revienta en la pantalla, chorrea despacio y se destiñe; también cae una donde se toque el fondo. El título está escrito a tinta y chorrea pigmento, los botones son etiquetas de herbario y las opciones van en una hoja rasgada (volumen de música y efectos, filtro de acuarela y cámara). Al empezar, Malva se va por la senda mientras el papel mojado cubre la pantalla. Usa los dibujos de `arte/`, así que mejora solo cuando llegan los definitivos.
 - **Malva**: animación en 8 direcciones (quieta 8 cuadros, caminar 12, correr 8), giro suave entre direcciones, pasos sincronizados con la zancada y sombra proyectada que se mueve con las piernas. Lentejo no aparece: llega más adelante en la historia.
 - **Luz y sombra**: sombras alargadas hacia la misma luz en árboles, rocas, zorro y pincel; lado en sombra fría y lado iluminado tibio en cada dibujo; sombra de copas con manchas de sol que se mueven como hojas; luz tibia alrededor de las plantas que brillan; sombras de nubes.

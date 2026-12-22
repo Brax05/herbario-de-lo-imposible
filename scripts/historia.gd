@@ -2,7 +2,7 @@ extends Node
 # La historia, paso a paso: cinematica, tutorial, primera noche, "Unos meses despues" y el encuentro con Lentejo.
 # Cada paso avanza solo cuando el jugador lo hace. "libre" = sin pasos (pruebas con --sinmenu).
 
-const PASOS := ["camina", "corre", "maleta", "agenda", "junta", "agua", "flores", "fogata", "refugio", "noche", "duerme", "meses", "cuchillo", "ruina", "puente", "vigia", "aldea", "libre"]
+const PASOS := ["camina", "corre", "maleta", "agenda", "junta", "agua", "flores", "fogata", "refugio", "noche", "duerme", "meses", "cuchillo", "ruina", "pincel", "borrones", "puente", "vigia", "aldea", "libre"]
 # cada obra se arma por partes: que hace, que gasta. La ultima de la fogata se hace manteniendo el boton.
 const PARTES := {
 	"fogata": [
@@ -105,6 +105,8 @@ func sin_tutorial(nuevo := "libre") -> void:
 	main.playa.construir("fogata", true)
 	main.playa.construir("refugio", true)
 	paso = nuevo
+	main.combate.tiene = nuevo == "libre"        # las pruebas empiezan con pincel
+	main.enemigos.mostrar_altar()
 	marca = Vector3.INF
 	_mostrar_paso()
 
@@ -129,6 +131,9 @@ func ir(p: String) -> void:
 		"noche":
 			main.dialogos.pensar("noche_1")
 		"meses": _meses()
+		"borrones":
+			probada = false
+			main.enemigos.empezar_prueba()
 
 # lo que cambia en el mundo con cada paso (tambien al cargar)
 func _mostrar_paso() -> void:
@@ -199,6 +204,13 @@ func tarea() -> String:
 		"duerme": return "Duerme en el refugio"
 		"cuchillo": return "Fabrica un cuchillo en la mesa"
 		"ruina": return "Llega a la ruina del norte" if main.player.position.distance_to(main.RUIN_POS) > 9.0 else "Saca al caracol de la lluvia"
+		"pincel": return "Mira qué hay en el tintero de piedra, junto a la ruina"
+		"borrones":
+			if main.player.position.distance_to(main.enemigos.ALTAR) > 13.0:
+				return "Vuelve al tintero de piedra"
+			var pinta := "botón Pintar" if tactil else "RB" if main.controles.con_mando else "J o clic"
+			var rueda := "botón Rodar" if tactil else "LB" if main.controles.con_mando else "K o clic derecho"
+			return "Pinta a los Borrones  %d/3:  %s.  Esquiva: %s" % [3 - int(main.enemigos.prueba.get("quedan", 0)), pinta, rueda]
 		"puente", "vigia", "aldea": return main.aldea.tarea(paso)
 	return main.regiones.tarea() if dichos.has("encargo") else main.lugares.tarea()
 
@@ -210,7 +222,7 @@ func _cuenta(c: Dictionary) -> String:
 
 # a donde apunta el minimapa
 func meta() -> String:
-	return {"maleta": "naufragio", "junta": "naufragio", "agua": "poza", "flores": "poza", "fogata": "base", "refugio": "base", "noche": "base", "duerme": "base", "cuchillo": "base", "ruina": "ruina_lentejo", "puente": "puente_jabali", "vigia": "vigia", "aldea": "aldea_zorros"}.get(paso, "")
+	return {"maleta": "naufragio", "junta": "naufragio", "agua": "poza", "flores": "poza", "fogata": "base", "refugio": "base", "noche": "base", "duerme": "base", "cuchillo": "base", "ruina": "ruina_lentejo", "pincel": "ruina_lentejo", "borrones": "ruina_lentejo", "puente": "puente_jabali", "vigia": "vigia", "aldea": "aldea_zorros"}.get(paso, "")
 
 # ---------- en vivo ----------
 func avanzar(delta: float) -> void:
@@ -277,6 +289,13 @@ func avanzar(delta: float) -> void:
 			if d < 11.0:
 				una_vez("lluvia_ruina")
 				marca = main.RUIN_POS + Vector3(0, 0, 1.0)
+		"pincel":
+			marca = main.enemigos.ALTAR + Vector3(0, 0, 0.6)
+		"borrones":
+			marca = main.enemigos.ALTAR if yo.distance_to(main.enemigos.ALTAR) > 13.0 else Vector3.INF
+			if not probada and main.enemigos.prueba.is_empty() and t > 4.0 and not main.dialogos.activa:      # al cargar una partida
+				t = 0.0
+				main.enemigos.empezar_prueba()
 	if numero() >= numero("puente"):
 		main.aldea.avanzar(paso)
 	if not en_tutorial():
@@ -380,8 +399,32 @@ func _hablar_lentejo() -> void:
 	main.dialogos.charla("lentejo", func() -> void:
 		main.enfoque = {}
 		main.cielo.cambiar("lluvia", 25.0)
-		ir("puente")
-		una_vez("lentejo_lee"))
+		una_vez("lentejo_lee")
+		if main.combate.tiene:
+			ir("puente")
+		else:
+			main.dialogos.pensar("pincel_1")
+			ir("pincel"))
+
+# recien toma el pincel del tintero
+func con_pincel() -> void:
+	main.dialogos.pensar("pincel_2")
+	main.partida.pronto()
+	if paso == "pincel":
+		main.dialogos.pensar("pincel_3")
+		ir("borrones")
+	else:
+		main.enemigos.falta = 6.0
+
+var probada := false          # ya pinto a los tres; falta la charla
+func prueba_lista() -> void:
+	if paso != "borrones" or probada:
+		return
+	probada = true
+	await get_tree().create_timer(0.9).timeout
+	main.dialogos.charla("borrones", func() -> void:
+		main.habilidades.sumar(2)
+		ir("puente"))
 
 func _hecho(n: String) -> void:
 	match n:
@@ -398,6 +441,8 @@ func _hecho(n: String) -> void:
 			main.lentejo_n.poner("hombro")
 		_:
 			if n.begins_with("aprende_"):
+				if not main.dialogos.palabras.has(n.substr(8)):
+					main.habilidades.sumar(1, false)
 				main.dialogos.palabras[n.substr(8)] = true
 				main._sfx("mapa_pinta")
 				main.recoleccion.flotar("Palabra nueva: %s" % main.dialogos.datos.palabras[n.substr(8)].suena, Color("7b4fa0"))
@@ -423,8 +468,12 @@ func poner_estado(d: Dictionary) -> void:
 	var a_medias: Dictionary = d.get("obra", {})
 	for id: String in ["fogata", "refugio"]:
 		main.playa.poner_obra(id, clampi(int(a_medias.get(id, 0)), 0, 3))
+	probada = false
 	main.lentejo_n.poner(d.get("lentejo", "no"))
 	_mostrar_paso()
+	main.enemigos.mostrar_altar()
+	if not main.combate.tiene and numero() > numero("borrones"):      # partidas de antes del pincel
+		una_vez("pincel_rumor")
 
 # partidas de antes de la historia: el tutorial se da por hecho
 func vieja() -> void:

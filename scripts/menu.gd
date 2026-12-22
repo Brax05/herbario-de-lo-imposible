@@ -241,7 +241,7 @@ func _player(path: String, db: float, bus: String, loop: bool) -> AudioStreamPla
 	if loop:
 		s.loop_mode = AudioStreamWAV.LOOP_FORWARD
 		s.loop_begin = 0
-		s.loop_end = int(s.data.size() / 2)
+		s.loop_end = int(s.get_length() * s.mix_rate)
 	ap.stream = s
 	ap.volume_db = db
 	ap.bus = bus

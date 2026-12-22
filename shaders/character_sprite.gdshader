@@ -33,6 +33,10 @@ uniform float shade_amt = 0.0;   // lado lejos de la luz
 uniform float pie = 1.0;
 uniform vec4 luces[4];           // plantas que brillan cerca: xyz posicion, w fuerza
 uniform vec3 luz_col = vec3(0.50, 1.0, 0.92);
+uniform float destello = 0.0;    // al recibir un golpe, o al avisar que va a atacar
+uniform vec3 destello_col : source_color = vec3(1.0);
+uniform float pintado = 0.0;     // Borrones: cuanto color les puso ya el pincel, de abajo hacia arriba
+uniform vec3 pinta_col : source_color = vec3(0.6, 0.4, 0.8);
 
 varying flat float v_copa;
 varying flat vec2 v_luz;         // x = fuerza, y = lado (-1 izquierda, 1 derecha)
@@ -81,6 +85,13 @@ void fragment() {
 	// brillo de las plantas, desde el lado en que estan
 	float hacia = clamp(0.5 + (UV.x - 0.5) * 3.0 * v_luz.y, 0.0, 1.0);
 	col += luz_col * (0.03 + col * 0.20) * v_luz.x * hacia;
+	if (pintado > 0.01) {
+		float n = texture(noise_tex, UV * 0.8).r;
+		float moja = smoothstep(-0.05, 0.05, pintado * 1.25 - (1.0 - UV.y) - (n - 0.5) * 0.7);
+		float lum = dot(c.rgb / c.a, vec3(0.3, 0.59, 0.11));
+		col = mix(col, pinta_col * (0.42 + lum * 1.15), moja * smoothstep(0.10, 0.22, lum));
+	}
+	col = mix(col, destello_col, destello);
 	ALBEDO = min(col, vec3(1.0));
 	ALPHA = c.a * alpha_mul;
 }

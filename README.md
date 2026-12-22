@@ -10,7 +10,7 @@ El mundo empieza como papel en blanco. Cuando Malva llega a un lugar nuevo, un p
 
 ![Un pincel pinta el bosque mientras Malva camina](docs/capturas/pincel.gif)
 
-> **Estado:** demo jugable. La isla completa se puede recorrer y la historia llega hasta la Aldea de los Zorros. Los jefes se ven y reaccionan, pero todavía no pelean. El título y varios nombres son provisionales.
+> **Estado:** demo jugable. La isla completa se puede recorrer y la historia llega hasta la Aldea de los Zorros. Hay enemigos pequeños, un pincel para enfrentarlos y un árbol de habilidades. Los jefes se ven y reaccionan, pero todavía no pelean. El título y varios nombres son provisionales.
 >
 > **Este documento cuenta la historia del juego.**
 
@@ -20,6 +20,7 @@ El mundo empieza como papel en blanco. Cuando Malva llega a un lugar nuevo, un p
 - [Historia](#historia)
 - [Personajes](#personajes)
 - [Cómo se juega](#cómo-se-juega)
+- [El pincel y los Borrones](#el-pincel-y-los-borrones)
 - [La isla](#la-isla)
 - [Jefes y minijefes](#jefes-y-minijefes)
 - [Materiales y taller](#materiales-y-taller)
@@ -51,6 +52,9 @@ godot --path .
 | Correr | Shift | B | Empujar la palanca hasta el borde |
 | Tomar, usar o hablar | E o espacio | A | Botón que aparece al acercarse |
 | Comer | F | X | Tocar la manzana |
+| Pintar (atacar) | J o clic izquierdo | RB | Botón Pintar |
+| Rodar (esquivar) | K o clic derecho | LB | Botón Rodar |
+| Giro, cuando se aprende | R | Pulsar la palanca izquierda | Botón Giro |
 | Abrir la agenda | Tab o M, o clic en el minimapa | Y | Botón Agenda |
 | Pasar página | Q y E, o flechas | LB y RB | Tocar una hoja o una pestaña |
 | Cambiar la cámara | C | Pulsar la palanca derecha | Botón Vista |
@@ -76,9 +80,10 @@ F5 y F6 solo funcionan al ejecutar desde Godot. Al usarlas, el juego guarda la p
 
 <table>
 <tr>
-<td width="33%"><img src="docs/capturas/cine_charla.jpg" alt="Malva camino a su charla, con maleta y papeles"></td>
-<td width="33%"><img src="docs/capturas/cine_tormenta.jpg" alt="El barco en medio de la tormenta"></td>
-<td width="33%"><img src="docs/capturas/cine_luz.jpg" alt="Una luz morada bajo el agua"></td>
+<td width="25%"><img src="docs/capturas/cine_charla.jpg" alt="Malva camino a su charla, con maleta y papeles"></td>
+<td width="25%"><img src="docs/capturas/cine_tormenta.jpg" alt="El barco en medio de la tormenta"></td>
+<td width="25%"><img src="docs/capturas/cine_luz.jpg" alt="Una luz morada bajo el agua y raíces que suben"></td>
+<td width="25%"><img src="docs/capturas/cine_isla.jpg" alt="La isla pintada en acuarela, con un sendero"></td>
 </tr>
 </table>
 
@@ -87,6 +92,8 @@ Malva viajaba en barco a dar una charla sobre botánica: «Toda planta tiene una
 **La costa.** Malva despierta en la Playa del Naufragio, mojada y sola. Recupera su libreta de una maleta rota, encuentra agua y bayas, y ve unas flores que brillan cuando ella habla. Lo anota con un signo de pregunta, y odia los signos de pregunta. Arma una fogata y un refugio pieza por pieza, y pasa su primera noche.
 
 **Unos meses después.** El campamento ya tiene mesa de trabajo. Malva fabrica un cuchillo y sale hacia el bosque del norte. En la primera ruina, bajo la lluvia, encuentra un caracol con lentes que lee una estela tallada. Es Lentejo. Se sube a su hombro y le enseña su primera palabra del idioma de los zorros.
+
+**El pincel.** Junto a la estela hay un tintero de piedra que nunca se secó, con un pincel adentro. Al tomarlo, tres manchas de tinta salen a buscar color. Malva no las mata: las termina de dibujar, y donde estaban queda una flor.
 
 **El camino a la aldea.** Un jabalí cubierto de musgo duerme sobre el único puente. Malva no pelea con él: lo aparta con un rastro de bayas. Tilo, un zorro explorador, la guía por la orilla del lago hasta el puesto de vigía, donde solo pasa quien sabe saludar.
 
@@ -160,11 +167,52 @@ Los nombres de los zorros son una propuesta.
 </table>
 
 - **Hambre y sed:** son dos manchas de acuarela que se vacían. Si una llega a cero, Malva camina más lento, pero nunca muere.
+- **Vida:** desde que tiene el pincel hay un corazón. Se recupera lejos del peligro o comiendo. Si se vacía, Malva se queda sin tinta y despierta en el último lugar tranquilo.
+- **Movimiento:** Malva patina si da la vuelta corriendo, levanta polvo, gotea pigmento y puede rodar.
+- **Sonido:** cada región tiene su fondo, algunos lugares suenan al acercarse, los pasos cambian con el suelo y al pelear entran tambores.
 - **Día y noche:** un día completo dura 16 minutos, de los que 4 son de noche. Malva puede dormir en su refugio.
 - **Clima:** hay sol, viento, lluvia y niebla, y cada región tiene el suyo. La lluvia apaga la fogata.
 - **Cámara:** es alta e inclinada, con Malva pequeña en pantalla. Tiene tres vistas y se aleja sola ante algo grande.
 - **Animales:** cangrejos, ranas, conejos, cabras, lagartijas, libélulas y polillas. Comen, pasean, oyen a Malva y huyen.
 - **Minimapa:** un papel redondo que se dibuja al explorar y apunta al próximo objetivo.
+
+## El pincel y los Borrones
+
+<table>
+<tr>
+<td width="50%"><img src="docs/capturas/borrones.jpg" alt="Cuatro enemigos de tinta y papel alrededor de Malva"></td>
+<td width="50%"><img src="docs/capturas/pelea.jpg" alt="Malva golpea con el pincel y deja un arco morado"></td>
+</tr>
+</table>
+
+Los Borrones son lo que queda cuando alguien tacha una palabra. Se comen el color de la isla. Cada golpe los pinta un poco más, y el color que llevan muestra cuánto les falta.
+
+| Enemigo | Cómo ataca | Dónde vive |
+|---|---|---|
+| **Borrón** | Avanza a saltos y se tira encima | Casi toda la isla |
+| **Tintero** | Mantiene distancia y escupe tinta | Pantano, selva, lago y cráter |
+| **Rasgón** | Embiste en línea recta. Si choca con algo, queda mareado | Montes, sal y cráter |
+| **Pelusa** | Vuela y cae en picada | Playa, bosque, selva, montes y sal |
+
+- **Pintar:** tres golpes que se encadenan. El tercero es más fuerte y deja al enemigo marcado: recibe más daño por unos segundos.
+- **Rodar:** esquiva cualquier ataque. Todos avisan antes de atacar, y atacan de a dos como mucho.
+- **Dónde no aparecen:** cerca de la base, de la aldea y de los lugares del mapa.
+
+### Árbol de habilidades
+
+![Pliego del árbol en la agenda, con cinco ramas](docs/capturas/agenda_arbol.jpg)
+
+Se aprende con pigmento, que sueltan los Borrones. También lo da descubrir lugares, materiales y palabras, y fabricar.
+
+| Rama | Nivel 1 | Nivel 2 | Nivel 3 |
+|---|---|---|---|
+| **Pincel** | Más alcance | Todos los golpes marcan | Giro que pinta alrededor |
+| **Botánica** | Una planta rinde más | La comida llena y cura más | Las plantas vuelven antes |
+| **Supervivencia** | Rodar y correr mejor | Dos golpes más de vida | Menos hambre y sed |
+| **Ingeniería antigua** | Más daño | Golpes más rápidos | Devuelve la tinta escupida |
+| **Idioma** | Los animales se asustan menos | Mejores trueques | Lentejo lee más lejos y avisa el ataque |
+
+Los Borrones, el origen del pincel y las habilidades son una propuesta. Se cambian en [datos/habilidades.json](datos/habilidades.json) y [datos/dialogos.json](datos/dialogos.json).
 
 ## La isla
 
@@ -367,7 +415,7 @@ El juego debe verse como un cuaderno de campo pintado a mano. Esta imagen es la 
 |---|---|
 | `scripts/` | Código del juego. El mundo se arma en `main.gd` y la historia en `historia.gd` |
 | `shaders/` | Acuarela, tinta, sombras, noche, clima y minimapa |
-| `datos/` | Lugares, materiales, recetas y diálogos |
+| `datos/` | Lugares, materiales, recetas, habilidades y diálogos |
 | `arte/` | Arte pintado. Reemplaza a los dibujos hechos por código |
 | `textures/` | Dibujos que usa el juego, generados en su mayoría por `tools/` |
 | `audio/`, `fonts/` | Música, efectos y letras |
@@ -408,6 +456,7 @@ Al exportar el juego, agrega `*.json` al filtro de archivos que no son recursos.
 - [x] Mundo que se pinta, isla completa y regiones que se abren
 - [x] Recolección, taller, hambre, sed, día, noche y clima
 - [x] Lentejo, el camino a la aldea y la Aldea de los Zorros
+- [x] Pincel, Borrones, vida y árbol de habilidades
 - [x] Agenda, minimapa y guardado automático
 - [x] Teclado, mando y pantalla táctil
 
@@ -415,8 +464,7 @@ Al exportar el juego, agrega `*.json` al filtro de archivos que no son recursos.
 
 - [ ] Peleas con jefes y minijefes
 - [ ] Animaciones de Malva con poncho
-- [ ] Arte definitivo de zorros, jefes y lugares
-- [ ] Árbol de habilidades: Botánica, Supervivencia, Ingeniería antigua e Idioma
+- [ ] Arte definitivo de zorros, jefes, Borrones y lugares, y de los golpes de Malva
 - [ ] Vida propia en la mina de los tejones y el archivo de los búhos
 - [ ] Invernadero, laboratorio y baliza en la base
 - [ ] Lentes nuevos para Lentejo

@@ -110,13 +110,14 @@ func mover(delta: float) -> void:
 		b.a = minf(b.a + delta * 3.0, 1.0)
 		var c: Dictionary = TIPOS[b.tipo]
 		var oye: bool = main.vel.length() > 0.2
-		var cerca: bool = oye and d.length() < c.susto * (1.0 if main.vel.length() > 2.6 else 0.62)
+		var susto: float = c.susto * (0.5 if main.habilidades.tiene("paso_zorro") else 1.0)
+		var cerca: bool = oye and d.length() < susto * (1.0 if main.vel.length() > 2.6 else 0.62)
 		if c.has("vuela"):
 			_volar(b, c, d, cerca, delta)
 		else:
 			if b.est != "huye" and cerca:
 				_asustar(b, d)
-			elif b.est in ["quieto", "anda"] and oye and b.brinco < 0.0 and d.length() < c.susto * 1.7 and b.tipo != "rana" and b.get("calma", 0.0) < t:
+			elif b.est in ["quieto", "anda"] and oye and b.brinco < 0.0 and d.length() < susto * 1.7 and b.tipo != "rana" and b.get("calma", 0.0) < t:
 				_a(b, "alerta", randf_range(1.4, 2.6))
 			_pensar(b, c, d)
 			_andar(b, c, d, delta)

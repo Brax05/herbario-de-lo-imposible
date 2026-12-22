@@ -15,6 +15,8 @@ var visibles := true              # la historia las muestra cuando toca
 var manchas := {}
 var aviso_t := 0.0
 var latia := false
+var hoja: Panel
+var vida_v := 1.0
 var muestra := {"hambre": 0.0, "sed": 0.0}
 
 func preparar(m: Node, ui: CanvasLayer) -> void:
@@ -30,10 +32,11 @@ func preparar(m: Node, ui: CanvasLayer) -> void:
 	papel.add_theme_stylebox_override("panel", st)
 	papel.position = Vector2(-8, -5)
 	papel.size = Vector2(LADO * 3.0 + 32.0, LADO + 10.0)
+	hoja = papel
 	papel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(papel)
 	var x := 0.0
-	for q: Array in [["hora", Color("e9b44c")], ["hambre", Color("b0568c")], ["sed", Color("5f9fc4")]]:
+	for q: Array in [["hora", Color("e9b44c")], ["hambre", Color("b0568c")], ["sed", Color("5f9fc4")], ["vida", Color("7b4fa0")]]:
 		var r := TextureRect.new()
 		r.texture = load("res://textures/ui/%s.png" % ("sol" if q[0] == "hora" else q[0]))
 		r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -62,6 +65,8 @@ func avanzar(delta: float, pausado: bool) -> void:
 		return
 	if not pausado:
 		var gasta := 1.35 if main.running and main.vel.length() > 3.0 else 1.0
+		if main.habilidades.tiene("fuego_lento"):
+			gasta *= 0.65
 		hambre = maxf(0.0, hambre - delta / HAMBRE_S * gasta)
 		sed = maxf(0.0, sed - delta / SED_S * gasta)
 		aviso_t -= delta
@@ -74,6 +79,15 @@ func avanzar(delta: float, pausado: bool) -> void:
 		var sm: ShaderMaterial = manchas[k].material
 		sm.set_shader_parameter("nivel", muestra[k])
 		sm.set_shader_parameter("alerta", clampf((AVISA - get(k)) / AVISA, 0.0, 1.0))
+	# la vida aparece con el pincel
+	var vive: bool = main.combate.tiene
+	manchas.vida.visible = vive
+	hoja.size.x = LADO * (4.0 if vive else 3.0) + (40.0 if vive else 32.0)
+	if vive:
+		var k: float = main.combate.vida / main.combate.vida_max()
+		vida_v = lerpf(vida_v, k, 1.0 - exp(-7.0 * delta))
+		manchas.vida.material.set_shader_parameter("nivel", vida_v)
+		manchas.vida.material.set_shader_parameter("alerta", clampf((0.45 - k) / 0.45, 0.0, 1.0))
 	# la manzana late mientras toca comer
 	var late := 1.0 + 0.10 * sin(main.recoleccion.t * 4.0) if toca_comer() else 1.0
 	manchas.hambre.pivot_offset = manchas.hambre.size * 0.5
@@ -91,7 +105,8 @@ func avanzar(delta: float, pausado: bool) -> void:
 	m.set_shader_parameter("nivel", 1.0 - (hora / n if hora < n else (hora - n) / (1.0 - n)))
 
 func llenar(que: Dictionary) -> void:
-	hambre = minf(1.0, hambre + float(que.get("hambre", 0.0)))
+	var mas := 1.5 if main.habilidades.tiene("buen_comer") else 1.0
+	hambre = minf(1.0, hambre + float(que.get("hambre", 0.0)) * mas)
 	sed = minf(1.0, sed + float(que.get("sed", 0.0)))
 	for k: String in que:
 		var r: TextureRect = manchas[k]
@@ -127,13 +142,14 @@ func comer() -> void:
 	if mejor == "":
 		main.recoleccion.flotar("No llevo nada para comer", main.recoleccion.ROJO)
 		return
-	if hambre > 0.97:
+	if hambre > 0.97 and main.combate.vida >= main.combate.vida_max():
 		main.recoleccion.flotar("No tengo hambre", main.recoleccion.INK)
 		return
 	b.tiene[mejor] = b.cuantos(mejor) - 1
 	b.cambio.emit()
 	main._sfx("comer")
 	llenar(b.por_id[mejor].alimenta)
+	main.combate.curar(2.0 if main.habilidades.tiene("buen_comer") else 1.0)
 	main.recoleccion.flotar("%s: me quedan %d" % [b.por_id[mejor].nombre, b.cuantos(mejor)], main.recoleccion.INK)
 	comio.emit(mejor)
 
