@@ -96,6 +96,10 @@ func _que_cara() -> String:
 		return "enojo"
 	return "sonrisa"
 
+# cambio de ropa: que se vuelva a pintar la cara
+func otra_ropa() -> void:
+	medallon.set_meta("cara", "")
+
 func avanzar(delta: float, pausado: bool) -> void:
 	var c: RefCounted = main.combate
 	var se_ve: bool = main.necesidades.con_ficha and not main.in_menu and not main.agenda.is_open and not main.en_escena

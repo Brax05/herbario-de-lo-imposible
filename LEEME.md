@@ -111,7 +111,7 @@ En `scripts/main.gd`, arriba: `color_radius_m`, `explore_radius_m`, `fade_second
 - `tools/gen_pasos.py`: la caminata, armada por piezas para que el pie de apoyo no resbale (`arte/malva_caminar.png`).
 - `tools/gen_gestos.py`: agacharse, beber, sentarse, hablar, dormir y despertar en la playa (`malva_gestos`, `malva_dormir` y `malva_orilla`, en `textures/anim/`).
 - `tools/gen_fuego.py`: arrodillarse, frotar, soplar y levantarse (`textures/anim/malva_fuego.png`).
-- `tools/ropa_meses.py`: el atuendo de «Unos meses después». Con `MALVA_LOOK=meses .venv/bin/python -B tools/tinta_malva.py` se dibujan sus hojas en `arte/meses/` y `textures/anim/meses/`. El juego todavía no las usa.
+- `tools/ropa_meses.py`: el atuendo de «Unos meses después». Con `MALVA_LOOK=meses .venv/bin/python -B tools/tinta_malva.py` se dibujan sus hojas en `arte/meses/` y `textures/anim/meses/`. El juego las pone solo cuando la historia pasa ese momento (`vestir_malva()` en `scripts/main.gd`), al cargar una partida avanzada y en el menú. Los retratos `malva_meses_*.png` salen de `tools/gen_historia.py retratos_meses`.
 - `tools/gen_cine.py`: las láminas de la cinemática y Malva de viaje (`textures/cine/`).
 - `tools/gen_pinceles.py`: pinceles, pinceladas y gotas (`textures/pincel/`).
 - `tools/gen_agenda.py`: agenda (`textures/agenda/`); también llama a `gen_isla.py`.

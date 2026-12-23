@@ -54,7 +54,7 @@ func _ready() -> void:
 	escena = Node2D.new()
 	escena.set_script(load("res://scripts/menu_escena.gd"))
 	root.add_child(escena)
-	escena.preparar(main.noise_tex)
+	escena.preparar(main.noise_tex, main.partida.pasaron_meses())
 	pintura = Node2D.new()      # delante de la escena, detras del titulo y los botones
 	pintura.set_script(load("res://scripts/salpicaduras.gd"))
 	pintura.noise = main.noise_tex

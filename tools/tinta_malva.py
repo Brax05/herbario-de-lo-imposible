@@ -516,15 +516,25 @@ def trabajo(p):
     return imagen(contorno(t, 1.5, 0.70)), imagen(contorno(t)), [round(c, 1) for c in cu]
 
 
-def suelta(cab, cu, atras=False):
+def sin_mono(cab, cu):
+    """sin las puntas sueltas del mono de la llegada: asomaban palidas detras del copete nuevo"""
+    x, y = XX - cu[0], YY - cu[1] + 46
+    fuera = np.clip((np.hypot(x / 46, y / 40) - 1) * 27, 0, 1) * (y < 0) * np.clip((40 - np.abs(x)) / 4, 0, 1)
+    cab = cab * (1 - fuera)[..., None]
+    return cab * unido(cab[..., 3], (int(cu[0]), int(cu[1] - 46)))[..., None]
+
+
+def suelta(cab, cu, fila=0):
     """la cabeza sola, con su linea fina"""
-    return ropa.solo_pelo(contorno(pintar(cab, cab[..., 3], cu, False, atras), 1.5, 0.70), cu, XX, YY)
+    cab = sin_mono(cab, cu)
+    cab = ropa.solo_pelo(contorno(pintar(cab, cab[..., 3], cu, False, fila == 4), 1.5, 0.70), cu, XX, YY)
+    return ropa.tapa_cara(cab) if fila == 3 else cab
 
 
 def trabajo_meses(hoja, col, fila, cab, cuerpo, cu):
     """lo mismo con el atuendo de los meses. La celda fina va sin cabeza ni poncho; la cabeza, aparte"""
     b = contorno(pintar(cuerpo, np.zeros(cuerpo.shape[:2], np.float32), cu, hoja == "correr", fila == 4), 1.5, 0.70)
-    c = suelta(cab, cu, fila == 4)
+    c = suelta(cab, cu, fila)
     a = 2 * math.pi * col / 8
     if hoja == "correr":
         lado = fila in (1, 2, 3)
@@ -549,7 +559,7 @@ def pieza(i):
         cab, co = cabeza(CABEZAS[i - 1][2], CABEZAS[i - 1][1])
         cab = llevada(cab, co, cu)
         if MESES:
-            return imagen(suelta(cab, cu))
+            return imagen(suelta(cab, cu, CABEZAS[i - 1][2]))
         t = pintar(cab, cab[..., 3], cu)
     return imagen(contorno(t, 1.5, 0.70))
 
@@ -567,7 +577,7 @@ def girada(p):
         _, cuerpo, cu = lee("quieta", 0, fila)
         cab = llevada(cab, co, cu)
         b = contorno(pintar(cuerpo, np.zeros(cuerpo.shape[:2], np.float32), cu, False, fila == 4), 1.5, 0.70)
-        return imagen(contorno(ropa.viste(b, suelta(cab, cu, fc == 4), (R1, R2), fila, ropa.Cae(cu, suelo=331), ropa.Pelo(cu, espejo=otra > 4), fila_cab=fc)))
+        return imagen(contorno(ropa.viste(b, suelta(cab, cu, fc), (R1, R2), fila, ropa.Cae(cu, suelo=331), ropa.Pelo(cu, espejo=otra > 4), fila_cab=fc)))
     cab, co = cabeza(otra)
     _, cuerpo, cu = lee("quieta", 0, fila)
     cab = llevada(cab, co, cu)

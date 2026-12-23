@@ -619,6 +619,37 @@ func _sheet(path: String) -> Texture2D:
 	arts[path] = t
 	return t
 
+# ---------- que ropa lleva ----------
+# "" = la de la llegada; "meses/" = suelta, con poncho, despues de "Unos meses despues" (tools/ropa_meses.py).
+# Sus hojas van en arte/meses/ y textures/anim/meses/, con los mismos nombres. Si falta una, usa la de la llegada.
+var ropa := ""
+
+func _hoja_malva(n: String) -> Array:
+	for r: String in ([ropa, ""] if ropa != "" else [""]):
+		for src: String in ["arte", "textures/anim"]:
+			var ruta := "res://%s/%smalva_%s.png" % [src, r, n]
+			var tx := _sheet(ruta)
+			if tx != null:
+				return [tx, src, ruta]
+	return []
+
+func vestir_malva(meses: bool) -> void:
+	var r := "meses/" if meses else ""
+	if r == ropa or anims.is_empty():
+		return
+	ropa = r
+	# suelta las hojas de antes: nunca quedan las dos ropas en memoria
+	for d: Dictionary in anims.values():
+		arts.erase(d.ruta)
+	anims.clear()
+	_cargar_hojas()
+	anim_prev.tex = null
+	fundido = 0.0
+	malva_mat.set_shader_parameter("tex_b", anims.quieta.tex)
+	_set_anim("quieta", 0.0)
+	minimapa.cara = hoja_quieta()
+	ficha.otra_ropa()
+
 func hoja_quieta() -> Texture2D:
 	return anims.quieta.tex if anims.has("quieta") else null
 
@@ -628,43 +659,43 @@ const HOJAS := {"libreta": [3, ANIM_CELL, ANIM_FEET], "gestos": [6, ANIM_CELL, A
 	"dormir": [2, Vector2(336, 256), 204.0], "orilla": [5, Vector2(352, 384), ANIM_FEET],
 	"fuego": [5, Vector2(272, 384), ANIM_FEET]}
 func _hoja_extra(n: String) -> void:
-	for src: String in ["arte", "textures/anim"]:
-		var t := _sheet("res://%s/malva_%s.png" % [src, n])
-		if t != null:
-			anims[n] = {"tex": t, "n": 8, "src": src, "rows": HOJAS[n][0], "celda": HOJAS[n][1], "pies": HOJAS[n][2]}
-			return
+	var h := _hoja_malva(n)
+	if not h.is_empty():
+		anims[n] = {"tex": h[0], "n": 8, "src": h[1], "ruta": h[2], "rows": HOJAS[n][0], "celda": HOJAS[n][1], "pies": HOJAS[n][2]}
 
 # como despierta en la playa: es grande y se ve una sola vez, asi que se carga al empezar y despues se suelta
 func poner_orilla(si: bool) -> void:
 	if si:
 		_hoja_extra("orilla")
 	elif anims.has("orilla"):
-		arts.erase("res://%s/malva_orilla.png" % anims.orilla.src)
+		arts.erase(anims.orilla.ruta)
 		anims.erase("orilla")
 
-func _load_animations() -> void:
-	for a in ["quieta", "caminar", "correr"]:
-		var t := _sheet("res://arte/malva_%s.png" % a)
-		var src := "arte"
-		if t == null:
-			t = _sheet("res://textures/anim/malva_%s.png" % a)
-			src = "codigo"
-		if t == null:
+func _cargar_hojas() -> void:
+	for a: String in ["quieta", "caminar", "correr"]:
+		var h := _hoja_malva(a)
+		if h.is_empty():
 			continue
-		var cell_h := float(t.get_height()) / 8.0
-		var n := maxi(1, int(round(float(t.get_width()) / (cell_h * ANIM_CELL.x / ANIM_CELL.y))))
-		anims[a] = {"tex": t, "n": n, "src": src}
+		var tx: Texture2D = h[0]
+		var cell_h := float(tx.get_height()) / 8.0
+		var n := maxi(1, int(round(float(tx.get_width()) / (cell_h * ANIM_CELL.x / ANIM_CELL.y))))
+		anims[a] = {"tex": tx, "n": n, "src": h[1], "ruta": h[2]}
 	if anims.is_empty():
 		return
-	var jc: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://datos/malva_cabezas.json"))
+	var jc: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://datos/malva_cabezas%s.json" % ("_meses" if ropa != "" else "")))
 	cabezas = jc if jc is Dictionary else {}
 	for n: String in HOJAS:
 		if n != "orilla":             # esa solo hace falta al empezar una partida: ver poner_orilla()
 			_hoja_extra(n)
 	# quieta con la cabeza girada (tools/tinta_malva.py): 2 columnas, 8 filas
-	var tm := _sheet("res://textures/anim/malva_mirar.png")
-	if tm != null and anims.has("quieta") and anims.quieta.src == "arte":
-		anims["mirar"] = {"tex": tm, "n": 2, "src": "textures/anim"}
+	var tm := _hoja_malva("mirar")
+	if not tm.is_empty() and anims.has("quieta") and anims.quieta.src == "arte":
+		anims["mirar"] = {"tex": tm[0], "n": 2, "src": tm[1], "ruta": tm[2]}
+
+func _load_animations() -> void:
+	_cargar_hojas()
+	if anims.is_empty():
+		return
 	malva_mat.set_shader_parameter("hair_top", 0.0)
 	malva_mat.set_shader_parameter("cloth_from", 2.0)
 	malva_mat.set_shader_parameter("rows", 8.0)

@@ -101,7 +101,7 @@ Al cuarto día a bordo de *La Certeza* llegó una tormenta. Bajo el agua apareci
 
 **La costa.** Malva despierta en la Playa del Naufragio, mojada y sola, frente a la mitad del barco. Tose arena, llama al capitán y nadie contesta. Falta un bote. En una maleta rota encuentra su libreta seca y los papeles de la charla deshechos. Después encuentra agua, bayas y unas flores que se encienden cuando ella habla: la tercera lámina, la que decía «no existe». Lo anota con un signo de pregunta, y odia los signos de pregunta. Arma una fogata y un refugio pieza por pieza, y pasa su primera noche.
 
-**Unos meses después.** El campamento ya tiene mesa de trabajo. Malva fabrica un cuchillo y sale hacia el bosque del norte. En la primera ruina, bajo la lluvia, encuentra un caracol con lentes que lee una estela tallada. Es Lentejo. Se sube a su hombro y le enseña su primera palabra del idioma de los zorros.
+**Unos meses después.** El campamento ya tiene mesa de trabajo, y Malva lleva poncho y el pelo suelto. Fabrica un cuchillo y sale hacia el bosque del norte. En la primera ruina, bajo la lluvia, encuentra un caracol con lentes que lee una estela tallada. Es Lentejo. Se sube a su hombro y le enseña su primera palabra del idioma de los zorros.
 
 **El pincel.** Junto a la estela hay un tintero de piedra que nunca se secó, con un pincel adentro. Al tomarlo, tres manchas de tinta salen a buscar color. Malva no las mata: las termina de dibujar, y donde estaban queda una flor.
 
@@ -124,8 +124,8 @@ El tema de la charla, el nombre del barco y el bote que falta son una propuesta.
 <table>
 <tr>
 <td width="33%"><img src="diseno/malva-antes-del-accidente.jpg" alt="Hoja de diseño de Malva antes del accidente"><br><b>Antes del accidente.</b> Solo aparece en la cinemática del inicio.</td>
-<td width="33%"><img src="diseno/malva-llegada-isla.jpg" alt="Hoja de diseño de Malva al llegar a la isla"><br><b>Al llegar a la isla.</b> Es el diseño que usa la demo.</td>
-<td width="33%"><img src="diseno/malva-meses-despues.jpg" alt="Hoja de diseño de Malva con poncho y bastón"><br><b>Unos meses después.</b> Será el diseño principal. Ya está dibujado para el juego, pero todavía no aparece en él.</td>
+<td width="33%"><img src="diseno/malva-llegada-isla.jpg" alt="Hoja de diseño de Malva al llegar a la isla"><br><b>Al llegar a la isla.</b> Es como se ve durante el tutorial, hasta la primera noche.</td>
+<td width="33%"><img src="diseno/malva-meses-despues.jpg" alt="Hoja de diseño de Malva con poncho y bastón"><br><b>Unos meses después.</b> Es como se ve en casi todo el juego: después de la primera noche en la isla.</td>
 </tr>
 </table>
 
@@ -486,14 +486,14 @@ Al exportar el juego, agrega `*.json` al filtro de archivos que no son recursos.
 - [x] Recolección, taller, hambre, sed, día, noche y clima
 - [x] Lentejo, el camino a la aldea y la Aldea de los Zorros
 - [x] Pincel, Borrones, vida, aliento y árbol de habilidades
+- [x] Malva con poncho y pelo suelto después de «Unos meses después», también en la ficha, los diálogos y el menú
 - [x] Agenda, minimapa y guardado automático
 - [x] Teclado, mando y pantalla táctil
 
 **Falta**
 
 - [ ] Peleas con jefes y minijefes
-- [ ] Poner en el juego a Malva con poncho. Las animaciones ya tienen una primera versión
-- [ ] Arte definitivo de zorros, jefes, Borrones y lugares, y de los golpes de Malva
+- [ ] Arte definitivo de zorros, jefes, Borrones y lugares, de los golpes de Malva y de sus hojas con poncho
 - [ ] Vida propia en la mina de los tejones y el archivo de los búhos
 - [ ] Invernadero, laboratorio y baliza en la base
 - [ ] Lentes nuevos para Lentejo

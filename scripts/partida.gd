@@ -53,6 +53,16 @@ func _sirve(d: Variant) -> bool:
 func hay() -> bool:
 	return not _leer().is_empty()
 
+# lo guardado va despues de "Unos meses despues": el menu tambien muestra a Malva con el poncho
+func pasaron_meses() -> bool:
+	var d := _leer()
+	if d.is_empty():
+		return false
+	if not d.get("historia") is Dictionary:
+		return true            # las de antes de la historia siguen en la aldea
+	var pasos: Array = main.historia.PASOS
+	return pasos.find(String(d.historia.get("paso", ""))) > pasos.find("meses")
+
 func borrar() -> void:
 	if not puede:
 		return            # en las pruebas no se toca la partida del jugador

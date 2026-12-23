@@ -2,7 +2,7 @@
 de corcho con musgo, pelo suelto que chorrea violeta y botas pintadas. Se dibuja encima de cada pose, a 3x y premultiplicado,
 con la misma tinta y las mismas aguadas planas que tinta_malva.py. Aqui solo estan las prendas; quien las pone:
 
-  MALVA_LOOK=meses .venv/bin/python -B tools/tinta_malva.py      hace todas las hojas malva_meses_*.png
+  MALVA_LOOK=meses .venv/bin/python -B tools/tinta_malva.py      hace todas las hojas de las carpetas meses/
 
 Las medidas van desde el cuello: x a la derecha, y hacia abajo, en pixeles de la celda. Filas: 0 de frente, 1 tres cuartos,
 2 de lado, 3 tres cuartos de espaldas, 4 de espaldas (todas mirando a la derecha).
@@ -145,8 +145,8 @@ TIRANTE = {0: [(19, 22), (2, 44), (-20, 66), (-33, 77)], 1: [(-15, 24), (2, 42),
 
 class Cae:
     """lleva un punto del poncho a la pose: arriba sigue al torso, abajo cuelga derecho, se atrasa y no se mete en el suelo"""
-    def __init__(self, cuello, torso=0.0, vaiven=(0.0, 0.0), cuelga=0.8, suelo=None, alza=0.0, ancho=1.0):
-        self.c, self.t, self.v, self.k, self.s, self.al, self.an = cuello, torso, vaiven, cuelga, suelo, alza, ancho
+    def __init__(self, cuello, torso=0.0, vaiven=(0.0, 0.0), cuelga=0.8, suelo=None, alza=0.0, ancho=1.0, codo=0.0):
+        self.c, self.t, self.v, self.k, self.s, self.al, self.an, self.co = cuello, torso, vaiven, cuelga, suelo, alza, ancho, codo
 
     def __call__(self, p):
         q = np.asarray([a[:2] for a in p] if isinstance(p, (list, tuple)) else p, np.float32)
@@ -155,6 +155,8 @@ class Cae:
         # un brazo que se adelanta levanta la tela
         le = self.al * np.clip((y - 18) / 60, 0, 1) * np.clip((x + 34) / 40, 0, 1)
         x, y = x + le * 13, y - le * 22
+        # agachada, el codo empuja la tela por detras
+        x = x - self.co * np.sin(np.pi * np.clip(y / 82, 0, 1)) * np.clip(-x / 25, 0, 1)
         a = np.radians(self.t * (1 - self.k * w))
         u, v = x * np.cos(a) - y * np.sin(a), x * np.sin(a) + y * np.cos(a)
         u = self.c[0] + u + self.v[0] * w ** 1.4
@@ -274,22 +276,31 @@ ENCIMA = {
     2: COPETE + [((-24, -60), (-38, -28), (-53, -8), 15), ((-24, -48), (-36, -14), (-51, 7), 16), ((-20, -38), (-30, -4), (-43, 19), 15), ((-16, -30), (-21, 4), (-32, 26), 13), ((-13, -22), (-13, 6), (-19, 22), 9), ((-32, -44), (-50, -29), (-62, -25), 8), ((-34, -60), (-50, -54), (-60, -56), 6),
         ((30, -36), (34, -12), (31, 9), 7), ((36, -56), (46, -48), (54, -49), 6)],
     3: COPETE + [((-28, -46), (-46, -20), (-52, 0), 16), ((-22, -34), (-38, -6), (-43, 17), 17), ((-14, -28), (-26, 0), (-31, 25), 17), ((-4, -40), (-11, 0), (-16, 30), 18), ((7, -42), (4, 0), (-1, 25), 17), ((15, -36), (16, -4), (12, 18), 13), ((-32, -42), (-48, -28), (-58, -21), 9), ((-32, -60), (-46, -53), (-55, -50), 8),
-        ((34, -40), (42, -14), (38, 9), 9)],
+        ((30, -60), (42, -28), (37, 13), 23), ((34, -40), (42, -14), (38, 9), 9)],
     4: COPETE + [((-29, -44), (-42, -16), (-45, 8), 16), ((-23, -32), (-34, -4), (-35, 20), 17), ((-15, -44), (-20, -2), (-22, 30), 18), ((29, -44), (43, -16), (47, 6), 16), ((23, -32), (35, -4), (37, 18), 17), ((15, -44), (21, -2), (23, 28), 18), ((-6, -48), (-8, 0), (-8, 36), 20), ((6, -46), (8, 0), (9, 33), 19), ((-30, -46), (-46, -32), (-55, -24), 10), ((31, -46), (47, -34), (57, -27), 10), ((-31, -62), (-44, -56), (-52, -50), 8), ((31, -62), (45, -57), (53, -53), 8)],
 }
 
 
 class Pelo:
     """lleva un punto del pelo a la pose. La raiz gira con la cabeza; las puntas cuelgan un poco mas derechas"""
-    def __init__(self, cuello, giro=0.0, pivote=None, corre=(0.0, 0.0), espejo=False, suelo=None):
-        self.c, self.g, self.p, self.d, self.e, self.s = cuello, giro, pivote or cuello, corre, espejo, suelo
+    def __init__(self, cuello, giro=0.0, pivote=None, corre=(0.0, 0.0), espejo=False, suelo=None, caja=None):
+        self.c, self.g, self.p, self.d, self.e, self.s, self.k = cuello, giro, pivote or cuello, corre, espejo, suelo, caja
         self.cuelga = 0.45 if abs(giro) < 60 else 0.0
 
     def __call__(self, q):
         x, y = (-q[0] if self.e else q[0]) + self.c[0] - self.p[0], q[1] + self.c[1] - self.p[1]
         a = math.radians(self.g * (1 - self.cuelga * min(max((q[1] + 40) / 60, 0), 1)))
         u, v = x * math.cos(a) - y * math.sin(a) + self.p[0] + self.d[0], x * math.sin(a) + y * math.cos(a) + self.p[1] + self.d[1]
+        if self.k:                                         # las puntas se doblan antes de salirse de la celda
+            x0, y0, x1, y1 = self.k
+            u, v = _dobla(_dobla(u, x1, 1), x0, -1), _dobla(_dobla(v, y1, 1), y0, -1)
         return u, v if self.s is None else min(v, self.s)
+
+
+def _dobla(v, tope, s, aire=5.0, blando=8.0):
+    """se acerca al borde sin llegar"""
+    pasa = (v - tope) * s + aire + blando
+    return v if pasa <= 0 else tope - s * (aire + blando * math.exp(-pasa / blando))
 
 
 def _mechon(raiz, codo, punta, ancho, n=16):
@@ -356,6 +367,15 @@ def solo_pelo(cab, cuello, xx, yy):
     rgb = cab[..., :3] / np.maximum(cab[..., 3:], 1e-3)
     pelo = np.clip((rgb[..., 2] - rgb[..., 1] - 0.04) / 0.04, 0, 1)
     return cab * np.maximum(np.clip((cuello[1] + 1.5 - yy) / 1.5, 0, 1), pelo)[..., None]
+
+
+def tapa_cara(cab):
+    """tres cuartos de espaldas: con el pelo suelto no asoman ni la mejilla ni la oreja"""
+    rgb = cab[..., :3] / np.maximum(cab[..., 3:], 1e-3)
+    clara = (rgb.max(-1) > 0.42) & (rgb[..., 2] - rgb[..., 1] < 0.06) & (cab[..., 3] > 0.2)
+    k = Image.fromarray((clara * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.GaussianBlur(1.5))
+    k = (np.asarray(k, np.float32) / 255)[..., None]
+    return np.concatenate([cab[..., :3] * (1 - k) + (PELO[1] * 0.6 + PELO[2] * 0.4) * cab[..., 3:] * k, cab[..., 3:]], -1)
 
 
 def viste(cuerpo, cab, ruidos, fila, cae, pelo, fase=0.0, viento=(0.0, 0.0), fila_cab=None, medio=None):

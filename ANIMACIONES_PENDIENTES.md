@@ -32,7 +32,7 @@ Para el tutorial, más adelante:
 - [ ] `escribir`: anota en la libreta (8 cuadros, solo `abajo`)
 - [ ] `golpe`: recibe un golpe y se recupera (6 cuadros, 5 direcciones)
 
-Malva con poncho (después del salto de tiempo) necesita todas sus tiras aparte. Hoy hay unas provisionales en `arte/meses/` y `textures/anim/meses/`, que el juego todavía no usa. Incluye además voltereta, tallar, romper rocas, marcar criaturas con el pelo, celebrar y los ataques de las 4 familias de armas.
+Malva con poncho (después del salto de tiempo) necesita todas sus tiras aparte. Hoy hay unas provisionales en `arte/meses/` y `textures/anim/meses/`, que el juego ya usa. Incluye además voltereta, tallar, romper rocas, marcar criaturas con el pelo, celebrar y los ataques de las 4 familias de armas.
 
 ## 2. Zorro bípedo (`entrada/zorro/`)
 Referencia: el zorro de `diseno/escena-camara-alta.jpg`.
@@ -224,4 +224,4 @@ En `despertar`, `esconderse`, `golpe`, `vencido` y otras que no se repiten, camb
 - **Combate de Malva** (`arte/malva_combate.png`) y **Borrones** (`arte/borron.png`, `tintero`, `rasgon`, `pelusa`): el orden de los cuadros está al final de `arte/LEEME.md`.
 
 ## Fuera de esta versión
-Peleas con los jefes, conversaciones y encargos en las regiones nuevas, tejones y búhos como personajes (hoy hay luz, golpes y fichas, pero nadie sale), elegir dónde va el campamento, viaje rápido, invernadero, Malva caminando con poncho y voces grabadas.
+Peleas con los jefes, conversaciones y encargos en las regiones nuevas, tejones y búhos como personajes (hoy hay luz, golpes y fichas, pero nadie sale), elegir dónde va el campamento, viaje rápido, invernadero y voces grabadas.

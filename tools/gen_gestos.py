@@ -60,6 +60,7 @@ ARRIBA = np.clip((123 - G.YY) / 1.5, 0, 1)[..., None]
 if T.MESES:
     CABEZA_F = Image.open(T.sale("entrada/malva/tinta_quieta_cabeza.png")).convert("RGBA").crop((0, 0, W, H))
 G.ensancha(MARGEN)
+CAJA = None                         # la celda, para que el pelo no se salga
 FASE = 0.0                          # en que va la vuelta: mece los flecos y las puntas del pelo
 
 
@@ -68,9 +69,9 @@ def vestida(im, cab, torso, cabeza, cual, dx, dy, alza=0.0, medio=None):
     cu, a = G.CUELLOS[2], math.radians(torso)
     en = lambda p: (CINTURA[0] + (p[0] - CINTURA[0]) * math.cos(a) - (p[1] - CINTURA[1]) * math.sin(a) + dx, CINTURA[1] + (p[0] - CINTURA[0]) * math.sin(a) + (p[1] - CINTURA[1]) * math.cos(a) + dy)
     n, q = en(cu), en(CUELLO)
-    cae = T.ropa.Cae(n, torso, (0.7 * math.sin(FASE), 0), 0.8 * (1 - suave(45, 78, abs(torso))), SUELO + 1, min(max(alza, 0), 1))
+    cae = T.ropa.Cae(n, torso, (0.7 * math.sin(FASE), 0), 0.8 * (1 - suave(45, 78, abs(torso))), SUELO + 1, min(max(alza, 0), 1), codo=15 * suave(4, 32, torso) * (1 - suave(62, 85, torso)))
     fc = {"l": 2, "c": 1}[cual[0]] if cual != "lejos" else 3
-    return T.ropa.viste(im, cab, (T.R1, T.R2), 2, cae, T.ropa.Pelo(cu, torso + cabeza, CUELLO, (q[0] - CUELLO[0], q[1] - CUELLO[1]), suelo=SUELO), FASE, fila_cab=fc, medio=medio)
+    return T.ropa.viste(im, cab, (T.R1, T.R2), 2, cae, T.ropa.Pelo(cu, torso + cabeza, CUELLO, (q[0] - CUELLO[0], q[1] - CUELLO[1]), suelo=SUELO, caja=CAJA), FASE, fila_cab=fc, medio=medio)
 
 
 def tobillo(x, y, g):
@@ -250,8 +251,9 @@ HOJAS = {"gestos": ([agachar, beber, sentar, calentar, apoyar, hablar], 224, 0, 
 
 def cuadro(p):
     n, f, i = p
-    global FASE
+    global FASE, CAJA
     fs, ancho, y0, y1 = HOJAS[n]
+    CAJA = (W / 2 - ancho / 2, y0, W / 2 + ancho / 2, y1)
     FASE = i / 8 * 2 * math.pi
     im = G.a_imagen(fs[f](i))
     m = (im.width - ancho) // 2

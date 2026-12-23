@@ -154,7 +154,10 @@ var _caras := {}
 func cara_de(quien: String, gesto: String) -> Texture2D:
 	var p: Dictionary = datos.personajes.get(quien, {})
 	var base: String = p.get("retrato", quien)
-	for n: String in ["%s_%s" % [base, gesto], base, "%s_duda" % base]:
+	var nombres: Array[String] = ["%s_%s" % [base, gesto], base, "%s_duda" % base]
+	if quien == "malva" and main.ropa != "":
+		nombres.push_front("malva_meses_" + gesto)
+	for n: String in nombres:
 		if _caras.has(n):
 			return _caras[n]
 		for ruta: String in ["res://arte/retrato_%s.png" % n, "res://textures/retratos/%s.png" % n]:

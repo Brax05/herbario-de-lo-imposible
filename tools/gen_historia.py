@@ -4,6 +4,7 @@
   .venv/bin/python -B tools/gen_historia.py [retratos lentejo barco mar campamento papeles]
 
   textures/retratos/malva_{susto,enojo,duda,sonrisa}.png     recortes de diseno/malva-llegada-isla.jpg
+  textures/retratos/malva_meses_*.png                        las mismas, despues del salto de los meses (retratos_meses)
   textures/retratos/lentejo.png, textures/lentejo.png        redibujado segun el documento (4 cuadros)
   textures/cine/*.png                                        piezas de la cinematica
   textures/playa/{refugio,silueta_*}.png                     construcciones del tutorial
@@ -80,6 +81,52 @@ def retratos():
     a[..., 3] *= 1 - m
     r = Image.fromarray(a.astype("uint8"), "RGBA")
     guarda(r.resize((int(r.width * 1.3), int(r.height * 1.3)), Image.LANCZOS), "entrada/malva/viaje.png")       # de aqui sale textures/cine/malva_viaje.png: gen_cine.py malva
+
+
+def presta(base, otra, ojos, ojos_otra, zona, tapa=()):
+    """le pone a una cara los rasgos de otra que mira hacia el mismo lado. ojos = (izquierdo, derecho) en cada dibujo;
+    zona = lo que se cambia, en puntos de la base; tapa = trozos de la base que quedan encima (mechones)"""
+    e = 2
+    im = base.resize((base.width * e, base.height * e), Image.LANCZOS)
+    (ax, ay), (bx, by) = ojos
+    (cx, cy), (dx, dy) = ojos_otra
+    k = complex(dx - cx, dy - cy) / complex(bx - ax, by - ay)               # giro y tamano, de la base a la otra
+    mx, my = (ax + bx) / 2, (ay + by) / 2
+    nx, ny = (cx + dx) / 2, (cy + dy) / 2
+    r, i = k.real / e, k.imag / e
+    r1 = otra.transform(im.size, Image.AFFINE, (r, -i, nx - k.real * mx + k.imag * my, i, r, ny - k.imag * mx - k.real * my), Image.BICUBIC)
+    m = Image.new("L", im.size, 0)
+    d = ImageDraw.Draw(m)
+    for z in zona:
+        d.polygon([(x * e, y * e) for x, y in suave(z, n=6)], fill=255)
+    for z in tapa:
+        d.polygon([(x * e, y * e) for x, y in z], fill=0)
+    m = np.asarray(m.filter(ImageFilter.GaussianBlur(2.2 * e)), float)[..., None] / 255
+    a, b = np.asarray(im, float), np.asarray(r1, float)
+    # la piel de una con el color de la otra, medido en la orilla de la zona
+    piel = lambda q: (q[..., 0] > 195) & (q[..., 0] > q[..., 2] + 22) & (q[..., 1] > 160)
+    orilla = (m[..., 0] > 0.15) & (m[..., 0] < 0.85) & piel(a) & piel(b)
+    b = np.clip(b * (np.median(a[orilla], 0) / np.median(b[orilla], 0)), 0, 255)
+    return Image.fromarray((a * (1 - m) + b * m).astype("uint8")).resize(base.size, Image.LANCZOS)
+
+
+def retratos_meses():
+    """los de "Unos meses despues", de diseno/malva-meses-despues.jpg. La lamina no trae susto ni duda: salen de la que mira igual,
+    con los rasgos de la llegada"""
+    im = Image.open(os.path.join(RAIZ, "diseno/malva-meses-despues.jpg")).convert("RGB")
+    antes = Image.open(os.path.join(RAIZ, "diseno/malva-llegada-isla.jpg")).convert("RGB")
+    susto = presta(im, antes, ((659, 661), (708, 662)), ((486, 554.5), (527, 554.5)),
+                   [[(652, 697), (668, 694), (686, 694), (704, 694), (716, 697), (712, 714), (700, 724), (686, 727), (670, 724), (657, 712)]])
+    duda = presta(im, antes, ((880, 662), (929, 668)), ((893, 568), (929, 571)),
+                  [[(861, 650), (866, 634), (880, 622), (906, 624), (916, 640), (928, 636), (940, 652), (938, 690), (926, 714), (900, 726), (880, 716), (866, 694)]])
+    for n, q, c in (("sonrisa", im, (10, 508, 268, 790)), ("enojo", im, (268, 540, 506, 800)), ("susto", susto, (562, 540, 780, 796)), ("duda", duda, (780, 550, 990, 790))):
+        r = sin_papel(q.crop(c))
+        a = np.asarray(r, float).copy()
+        a = np.asarray(Image.fromarray(a.astype("uint8"), "RGBA").crop(Image.fromarray(a[..., 3].astype("uint8")).getbbox()), float).copy()
+        h = a.shape[0]
+        a[..., 3] *= np.clip((h - 2 - np.arange(h)) / 22, 0, 1)[:, None]
+        r = Image.fromarray(a.astype("uint8"), "RGBA")
+        guarda(r.resize((r.width * 2, r.height * 2), Image.LANCZOS), f"textures/retratos/malva_meses_{n}.png")
 
 
 # ------------------------------------------------------------ Lentejo
@@ -266,5 +313,5 @@ def papeles():
 
 
 if __name__ == "__main__":
-    for f in sys.argv[1:] or ["retratos", "lentejo", "barco", "mar", "papeles"]:
+    for f in sys.argv[1:] or ["retratos", "retratos_meses", "lentejo", "barco", "mar", "papeles"]:
         globals()[f]()

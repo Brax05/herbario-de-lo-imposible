@@ -72,11 +72,14 @@ var rayos: Array = []
 var tex_espora: Texture2D
 var raton_antes := Vector2.ZERO
 var aire: Node2D
+var ropa := "res://arte/"       # de donde salen las hojas de Malva: ver Partida.pasaron_meses()
 
 const MALVA_PIE := Vector2(846, 606)
 const ZORRO_PIE := Vector2(1052, 566)
 
-func preparar(noise: Texture2D) -> void:
+func preparar(noise: Texture2D, meses := false) -> void:
+	if meses:
+		ropa = "res://arte/meses/"
 	var suave: Texture2D = load("res://textures/suave.png")
 	tex_espora = load("res://textures/menu/espora.png")
 	claro = Sprite2D.new()
@@ -185,7 +188,7 @@ func _malva(suave: Texture2D) -> void:
 	_sombra(malva, suave, 104.0, 1.1)
 	malva.get_child(0).modulate.a = 0.6
 	malva_s = Sprite2D.new()
-	malva_s.texture = load("res://arte/malva_quieta.png")
+	malva_s.texture = load(ropa + "malva_quieta.png")
 	malva_s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	malva_s.hframes = 8
 	malva_s.vframes = 8
@@ -207,7 +210,7 @@ func entrada(tw: Tween) -> void:
 
 func salir_caminando() -> void:
 	camina = 0.0
-	malva_s.texture = load("res://arte/malva_caminar.png")
+	malva_s.texture = load(ropa + "malva_caminar.png")
 	malva_s.frame = 0
 	malva_s.hframes = int(malva_s.texture.get_width() / 224.0)
 

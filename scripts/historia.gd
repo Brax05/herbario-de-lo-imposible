@@ -79,6 +79,7 @@ func nueva_partida() -> void:
 	main.necesidades.visibles = false
 	main.necesidades.con_ficha = false
 	main.player.position = main.INICIO
+	main.vestir_malva(false)
 	main.poner_orilla(true)
 	main.cine.jugar("viaje", _despertar)
 
@@ -165,6 +166,7 @@ func _mostrar_paso() -> void:
 	main.controles.sin_agenda = not con_libreta
 	main.view_index = 0
 	main._apply_view()
+	main.vestir_malva(numero() > numero("meses"))       # pasan los meses y ya no es la misma ropa
 	var p: RefCounted = main.playa
 	p.silueta("fogata", paso == "fogata")
 	p.silueta("refugio", paso == "refugio")

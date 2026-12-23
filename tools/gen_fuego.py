@@ -33,12 +33,14 @@ ANTEBRAZO = [(85.5, 178), (87.5, 171), (94, 167.5), (101, 170), (111, 178.5), (1
 def piezas():
     m, a = Q.mascara(MANGA, 0.3), Q.mascara(ANTEBRAZO, 0.3)
     manga, ante = Q.CUERPO * m, Q.CUERPO * a
+    # restos del borde del brazo, que quedaban parados sobre el bolso
+    sobra = Q.mascara([(64, 148), (85, 148), (86.5, 177), (83.5, 181), (79, 182), (64, 178)], 0.3)
     # el puno de la manga tapa el codo al doblar
     c = lambda pts, col: np.dstack([Q.mascara(pts, 0.4) * v / 255 for v in col] + [Q.mascara(pts, 0.4)])
     bajo = c([(98, 124), (110, 130), (128, 176), (126, 194), (92, 194), (86, 168), (87, 144)], (43, 36, 34))
     bajo = encima(bajo, c([(99, 126), (110, 130), (128, 176), (126, 192), (94, 192), (88.5, 168), (89.5, 144)], (98, 122, 142)))
     bajo = encima(bajo, c([(82, 184), (92, 178), (104, 184), (118, 192), (110, 200), (84, 200)], (160, 104, 56)))
-    return manga, ante, encima(bajo, Q.CUERPO * (1 - np.maximum(m, a)))
+    return manga, ante, encima(bajo, Q.CUERPO * (1 - np.maximum(np.maximum(m, a), sobra)))
 
 
 MANGA_P, ANTE_P, CUERPO = piezas()
@@ -200,6 +202,7 @@ FILAS = [arrodillarse, frotar, soplar, prende, levantarse]
 def cuadro(p):
     f, i = p
     Q.FASE = i / 8 * 2 * math.pi
+    Q.CAJA = (W / 2 - ANCHO / 2, 0, W / 2 + ANCHO / 2, 384)
     im = G.a_imagen(FILAS[f](i))
     m = (im.width - ANCHO) // 2
     a = np.asarray(im)[..., 3].copy()

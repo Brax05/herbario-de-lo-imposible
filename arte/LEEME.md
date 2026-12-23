@@ -17,6 +17,8 @@ Filas de Malva, de arriba abajo: abajo, abajo-derecha, derecha, arriba-derecha, 
 
 La cabeza tiene que medir lo mismo en todas las hojas: si en una sale más grande, se nota como un salto al pasar de caminar a correr. Después de cambiar cualquier hoja de Malva corre `.venv/bin/python -B tools/gen_cabezas.py`.
 
+Malva con poncho («Unos meses después») usa los mismos nombres y medidas, pero dentro de `arte/meses/`. Sus retratos son `retrato_malva_meses_duda.png`, `_sonrisa`, `_susto` y `_enojo`. Si falta alguno, el juego usa el de la llegada.
+
 No hace falta armar las hojas a mano: pide a Gemini una tira por dirección y usa `tools/preparar_sprites.py` (ver abajo).
 
 ## Cómo pedirlas a Gemini
