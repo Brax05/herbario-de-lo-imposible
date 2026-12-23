@@ -15,6 +15,7 @@ import functools, json, math, os, subprocess, sys
 from multiprocessing import Pool
 import numpy as np
 from PIL import Image, ImageFilter
+import ropa_meses as ropa
 
 RAIZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 W, H, E = 224, 384, 3
@@ -34,9 +35,25 @@ MATERIAL = {
     "cuero":    ([(154, 104, 70), (120, 78, 52), (178, 126, 88), (92, 58, 42)], "d3a468", "b07c48", "835632"),
     "vuelta":   ([(158, 148, 130), (132, 122, 106)], "c9bd9f", "aea184", "857960"),
 }
+# MALVA_LOOK=meses: el atuendo de "unos meses despues" (ropa_meses.py). Las hojas salen en la carpeta meses/, al lado de las de la llegada
+MESES = os.environ.get("MALVA_LOOK", "") == "meses"
+if MESES:
+    MATERIAL["camisa"] = (MATERIAL["camisa"][0], "ece2c8", "d8cba9", "ad9c7a")
+    MATERIAL["pantalon"] = (MATERIAL["pantalon"][0], "7d7a64", "5c5a49", "403f35")
+    MATERIAL["vuelta"] = (MATERIAL["vuelta"][0], "b8b39d", "95907b", "6e6a59")
+BOTA_MESES = ("98946a", "716f4c", "4b4a35")
 NOMBRES = list(MATERIAL)
 BOTA_LEJOS = [(152, 124, 110), (129, 106, 96), (110, 82, 67), (162, 128, 109)]     # la bota del otro lado viene deslavada
 PELO, PIEL, CAMISA, CHALECO, PANTALON, CUERO, VUELTA = range(7)
+
+
+def sale(ruta):
+    """donde va una hoja segun el atuendo"""
+    if not MESES:
+        return os.path.join(RAIZ, ruta)
+    d, n = os.path.split(ruta)
+    os.makedirs(os.path.join(RAIZ, d, "meses"), exist_ok=True)
+    return os.path.join(RAIZ, d, "meses", n)
 
 
 def hexa(h):
@@ -225,7 +242,7 @@ def botas_lejos(q, qb, vale):
     return q
 
 
-def materiales(rgb, a, cab, cuello, XX, YY, lejos=False):
+def materiales(rgb, a, cab, cuello, XX, YY, lejos=False, atras=False):
     """que material es cada pixel: un mapa suave por material, sin las lineas del recorte"""
     L = lab(rgb)
     cy = cuello[1]
@@ -240,6 +257,10 @@ def materiales(rgb, a, cab, cuello, XX, YY, lejos=False):
     d[PANTALON] += no * (en_cabeza | (y < 66))
     d[CUERO] += no * en_cabeza
     d[VUELTA] += no * (y < 128)
+    if atras:                                              # de espaldas el chaleco llega hasta el cuello: lo claro son gotas del recorte
+        lomo = (y > 3) & (y < 44) & (np.abs(XX - cuello[0]) < 19)
+        d[CAMISA] += no * lomo
+        d[PIEL] += no * (lomo | en_cabeza)
     linea = (L[..., 0] < 0.125) | (borroso(L[..., 0], 5) - L[..., 0] > 0.035)
     claro = ~linea & (a > 0.6)
 
@@ -272,19 +293,26 @@ def ventana(a, margen=24):
     return slice(y0, y1), slice(x0, x1)
 
 
-def pintar(g, cab, cuello, lejos=False):
+def pintar(g, cab, cuello, lejos=False, atras=False):
     """recorte premultiplicado a 3x -> tinta y acuarela, sin el contorno de afuera"""
     v = ventana(g[..., 3])
     out = np.zeros_like(g)
-    out[v] = _pintar(g[v], cab[v], cuello, XX[v], YY[v], R1[v], R2[v], R3[v], lejos)
+    out[v] = _pintar(g[v], cab[v], cuello, XX[v], YY[v], R1[v], R2[v], R3[v], lejos, atras)
     return out
 
 
-def _pintar(g, cab, cuello, XX, YY, R1, R2, R3, lejos):
+def _pintar(g, cab, cuello, XX, YY, R1, R2, R3, lejos, atras):
     a = g[..., 3]
     rgb = g[..., :3] / np.maximum(a, 1e-3)[..., None]
-    m = materiales(rgb, a, cab, cuello, XX, YY, lejos)
+    m = materiales(rgb, a, cab, cuello, XX, YY, lejos, atras)
     q = np.argmax(m, 0)
+    if MESES:
+        y = YY - cuello[1]
+        hasta = 138 if lejos else 155
+        tobillo = (q == PIEL) & (y > hasta) & (cab < 0.5)     # botas de goma, mas altas: tapan el tobillo
+        m[CUERO] = np.maximum(m[CUERO], m[PIEL] * (y > hasta))
+        m[PIEL] *= y <= hasta
+        q = np.where(tobillo, CUERO, q)
     luma = rgb @ np.array([0.30, 0.59, 0.11], np.float32)
     # claridad sin las lineas: se rellenan con lo de alrededor
     limpio = ((borroso(luma, 7) - luma < 0.045) & (a > 0.6)).astype(np.float32)
@@ -301,6 +329,9 @@ def _pintar(g, cab, cuello, XX, YY, R1, R2, R3, lejos):
         med, des = float(np.median(v)), max(float(v.std()), 0.025)
         t = (ton - med) / des + (R1 - 0.5) * 0.8 + (R2 - 0.5) * 0.5
         luz, medio, sombra = (hexa(c) for c in MATERIAL[n][1:])
+        if MESES and i == CUERO:
+            es = (YY > cuello[1] + 121)[..., None]
+            luz, medio, sombra = (np.where(es, hexa(c), v) for c, v in zip(BOTA_MESES, (luz, medio, sombra)))
         cl, cs = (0.75, -0.75) if i != PIEL else (0.6, -1.25)
         kl = np.clip((t - cl) / 0.25, 0, 1)[..., None]
         ks = np.clip((cs - t) / 0.25, 0, 1)[..., None]
@@ -308,6 +339,9 @@ def _pintar(g, cab, cuello, XX, YY, R1, R2, R3, lejos):
         c = c * (1 - ks) + sombra * ks
         orilla = (np.exp(-((t - cl) / 0.22) ** 2) * 0.6 + np.exp(-((t - cs) / 0.22) ** 2))[..., None]
         out[z] = (c * (1 - 0.08 * orilla))[z]            # el pigmento se junta en la orilla de cada aguada
+    if MESES:
+        ropa.pintura(out, (q == CUERO) & (YY > cuello[1] + 121), XX, YY, cuello, 124 if lejos else 160)
+        ropa.vendas(out, (q == PIEL) & (cab < 0.5), XX, YY, cuello)
     # papel sin pintar en el borde que da a la luz
     lado = np.clip(a - np.roll(np.roll(borroso(a, 2), 7, 0), 5, 1), 0, 1)
     out = out + (PAPEL - out) * (np.clip(lado * 1.4 - 0.35, 0, 0.55) * (R2 > 0.42) * (q != PIEL))[..., None]
@@ -410,6 +444,35 @@ def lee(hoja, col, fila):
     return cab, cuerpo, cu
 
 
+@functools.lru_cache(None)
+def espalda():
+    """la cabeza vista justo de atras. La de la tira quieta viene girada a la derecha; la de caminar es recta, con el mono al centro"""
+    im = recorte("caminar", 3, 4)
+    cx, cy = cuello_de(im, 4)
+    g = premul(sin_huecos(im))
+    rgb = g[..., :3] / np.maximum(g[..., 3:], 1e-3)
+    pelo = ((rgb[..., 2] > rgb[..., 1] + 0.05) & (rgb[..., 0] > rgb[..., 1] + 0.02) & (g[..., 3] > 0.4)).astype(np.float32)
+    cx = float((XX * pelo).sum() / pelo.sum())
+    # arriba todo es pelo, con sus puntas sueltas; a la altura de los hombros, solo lo morado y su linea
+    solo = np.clip((borroso(pelo, 2) - 0.22) / 0.16, 0, 1)
+    g = g * np.maximum(solo, np.clip((cy - 27 - YY) / 5, 0, 1))[..., None]
+    # el mono es del mismo color que el resto: se le marcan los mechones para que se lea
+    cerca = np.exp(-(((XX - cx) / 15) ** 2 + ((YY - cy + 12) / 13) ** 2) ** 2)[..., None]
+    base = np.dstack([borroso(g[..., i], 7) for i in range(4)])
+    vivo = base[..., :3] / np.maximum(base[..., 3:], 1e-3)
+    g[..., :3] = np.clip(g[..., :3] + (g[..., :3] - vivo * g[..., 3:]) * cerca * 1.6, 0, 1) * (g[..., 3:] > 0.01)
+    g = g * unido(g[..., 3], (int(cx), int(cy - 45)))[..., None]
+    return muestra(g, cx + (XX - cx) / CABEZA, cy + (YY - cy - HUNDE) / CABEZA), (cx, cy)
+
+
+def cabeza(fila, col=0):
+    """la cabeza de cada direccion, la misma en todas las hojas, y su cuello"""
+    if fila == 4:
+        return espalda()
+    cab, _, cu = lee("quieta", col, fila)
+    return cab, cu
+
+
 def llevada(cab, de, a):
     """una cabeza ajena, puesta sobre este cuello"""
     return np.roll(cab, (round((a[1] - de[1]) * E), round((a[0] - de[0]) * E)), (0, 1))
@@ -440,15 +503,37 @@ def trabajo(p):
     """una celda: (con linea fina, para armar los gestos; terminada; cuello)"""
     hoja, col, fila = p
     cab, cuerpo, cu = lee(hoja, col, fila)
-    if hoja != "quieta":                                  # camina y corre con la misma cabeza que tiene quieta: nunca cambia de porte
-        otra, _, co = lee("quieta", 0, fila)
+    if hoja != "quieta" or fila == 4:                     # camina y corre con la misma cabeza que tiene quieta: nunca cambia de porte
+        otra, co = cabeza(fila)
         if hoja == "correr":
             cu = (cu[0] + CORRE[fila][0], cu[1] + CORRE[fila][1])
         cab = llevada(otra, co, cu)
         if hoja == "correr":
             cab = al_viento(cab, fila, col, cu)
-    t = pintar(cab + cuerpo * (1 - cab[..., 3:]), cab[..., 3], cu, hoja == "correr")
+    if MESES:
+        return trabajo_meses(hoja, col, fila, cab, cuerpo, cu)
+    t = pintar(cab + cuerpo * (1 - cab[..., 3:]), cab[..., 3], cu, hoja == "correr", fila == 4)
     return imagen(contorno(t, 1.5, 0.70)), imagen(contorno(t)), [round(c, 1) for c in cu]
+
+
+def suelta(cab, cu, atras=False):
+    """la cabeza sola, con su linea fina"""
+    return ropa.solo_pelo(contorno(pintar(cab, cab[..., 3], cu, False, atras), 1.5, 0.70), cu, XX, YY)
+
+
+def trabajo_meses(hoja, col, fila, cab, cuerpo, cu):
+    """lo mismo con el atuendo de los meses. La celda fina va sin cabeza ni poncho; la cabeza, aparte"""
+    b = contorno(pintar(cuerpo, np.zeros(cuerpo.shape[:2], np.float32), cu, hoja == "correr", fila == 4), 1.5, 0.70)
+    c = suelta(cab, cu, fila == 4)
+    a = 2 * math.pi * col / 8
+    if hoja == "correr":
+        lado = fila in (1, 2, 3)
+        giro = CORRE[fila][2] + 1.2 * math.sin(2 * a - 0.6)
+        cae = ropa.Cae(cu, CORRE[fila][2], (-13 + 2.5 * math.sin(2 * a - 0.8), -10 + 2.5 * math.cos(2 * a - 0.8)) if lado else (1.6 * math.sin(a), -7 + 2.5 * math.cos(2 * a - 0.8)), suelo=331, ancho=1.27 if lado else 1.12)
+        t = ropa.viste(b, c, (R1, R2), fila, cae, ropa.Pelo(cu, giro), a, (-11 + 2 * math.sin(2 * a), -8 + 2.5 * math.cos(2 * a)) if lado else (0.8 * math.sin(a), -5 + 3 * math.cos(2 * a)))
+    else:
+        t = ropa.viste(b, c, (R1, R2), fila, ropa.Cae(cu, 0, (0.8 * math.sin(a), 0), suelo=331), ropa.Pelo(cu), a)
+    return imagen(b), imagen(contorno(t)), [round(k, 1) for k in cu], imagen(c)
 
 
 # piezas sueltas para los gestos de lado: el cuerpo sin cabeza y las cabezas, todas sobre el mismo cuello
@@ -461,8 +546,10 @@ def pieza(i):
     if i == 0:
         t = pintar(cuerpo, np.zeros(cuerpo.shape[:2], np.float32), cu)
     else:
-        cab, _, co = lee("quieta", *CABEZAS[i - 1][1:])
+        cab, co = cabeza(CABEZAS[i - 1][2], CABEZAS[i - 1][1])
         cab = llevada(cab, co, cu)
+        if MESES:
+            return imagen(suelta(cab, cu))
         t = pintar(cab, cab[..., 3], cu)
     return imagen(contorno(t, 1.5, 0.70))
 
@@ -470,7 +557,18 @@ def pieza(i):
 def girada(p):
     """el cuerpo de una direccion con la cabeza de la vecina"""
     fila, otra = p
-    cab, _, co = lee("quieta", 0, otra)
+    if MESES:
+        if fila > 4:
+            return espejo(girada((8 - fila, (8 - otra) % 8)))
+        fc = otra if otra < 5 else 8 - otra
+        cab, co = cabeza(fc)
+        if otra > 4:
+            cab, co = cab[:, ::-1], (W - co[0], co[1])
+        _, cuerpo, cu = lee("quieta", 0, fila)
+        cab = llevada(cab, co, cu)
+        b = contorno(pintar(cuerpo, np.zeros(cuerpo.shape[:2], np.float32), cu, False, fila == 4), 1.5, 0.70)
+        return imagen(contorno(ropa.viste(b, suelta(cab, cu, fc == 4), (R1, R2), fila, ropa.Cae(cu, suelo=331), ropa.Pelo(cu, espejo=otra > 4), fila_cab=fc)))
+    cab, co = cabeza(otra)
     _, cuerpo, cu = lee("quieta", 0, fila)
     cab = llevada(cab, co, cu)
     return imagen(contorno(pintar(cab + cuerpo * (1 - cab[..., 3:]), cab[..., 3], cu)))
@@ -491,33 +589,37 @@ def main():
     titere = Image.new("RGBA", (W * len(piezas), H))
     for i, im in enumerate(piezas):
         titere.paste(im, (i * W, 0))
-    titere.save(os.path.join(RAIZ, "entrada/malva/tinta_titere.png"))
+    titere.save(sale("entrada/malva/tinta_titere.png"))
     cols = {"quieta": 8, "correr": 8, "caminar": 12}
     fina = {h: Image.new("RGBA", (W * n, H * 5)) for h, n in cols.items()}
     lista_ = {h: Image.new("RGBA", (W * 8, H * 8)) for h in ("quieta", "correr")}
     cuellos = {}
-    for (h, c, f), (a, b, cu) in zip(lista, celdas):
+    if MESES:
+        fina.update({h + "_cabeza": Image.new("RGBA", (W * cols[h], H * 5)) for h in ("quieta", "caminar")})
+    for (h, c, f), (a, b, cu, *suel) in zip(lista, celdas):
         fina[h].paste(a, (c * W, f * H))
+        if suel and h + "_cabeza" in fina:
+            fina[h + "_cabeza"].paste(suel[0], (c * W, f * H))
         cuellos["%s_%d_%d" % (h, f, c)] = cu
         if h in lista_:
             lista_[h].paste(b, (c * W, f * H))
             if f in (1, 2, 3):
                 lista_[h].paste(espejo(b), (c * W, (8 - f) * H))
     for h in fina:
-        fina[h].save(os.path.join(RAIZ, "entrada/malva/tinta_%s.png" % h))
+        fina[h].save(sale("entrada/malva/tinta_%s.png" % h))
     for h in lista_:
-        lista_[h].save(os.path.join(RAIZ, "arte/malva_%s.png" % h))
-    with open(os.path.join(RAIZ, "entrada/malva/cuellos.json"), "w") as fa:
+        lista_[h].save(sale("arte/malva_%s.png" % h))
+    with open(sale("entrada/malva/cuellos.json"), "w") as fa:
         json.dump(cuellos, fa, indent=0)
     hoja = Image.new("RGBA", (W * 2, H * 8))
     for i, im in enumerate(giros):
         hoja.paste(im, (i % 2 * W, i // 2 * H))
-    hoja.save(os.path.join(RAIZ, "textures/anim/malva_mirar.png"))
+    hoja.save(sale("textures/anim/malva_mirar.png"))
 
 
 def en_cara(p, hoja, fila, col):
     """donde quedo, en el dibujo nuevo, un punto de la cara del recorte"""
-    with open(os.path.join(RAIZ, "entrada/malva/cuellos.json")) as fa:
+    with open(sale("entrada/malva/cuellos.json")) as fa:
         return crece(p, json.load(fa)["%s_%d_%d" % (hoja, fila, col)])
 
 
@@ -531,6 +633,6 @@ if __name__ == "__main__":
         o.save(sys.argv[2])
     else:
         main()
-        otros = [subprocess.Popen([sys.executable, "-B", os.path.join(RAIZ, "tools", n)]) for n in ("gen_pasos.py", "gen_gestos.py", "gen_combate.py", "gen_libreta.py")]
+        otros = [subprocess.Popen([sys.executable, "-B", os.path.join(RAIZ, "tools", n)]) for n in ("gen_pasos.py", "gen_gestos.py", "gen_combate.py", "gen_libreta.py", "gen_fuego.py")]
         mal = max(q.wait() for q in otros)
         sys.exit(mal or subprocess.call([sys.executable, "-B", os.path.join(RAIZ, "tools", "gen_cabezas.py")]))

@@ -5,7 +5,10 @@
   textures/playa/obra_refugio_{1..4}.png    palos, amarre, vela, cama
   textures/playa/fogata.png, refugio.png    la ultima parte, lo que queda puesto
   textures/playa/llama_{1..6}.png           el fuego, que sale de entre las ramas
-  textures/playa/fogata_frente.png          lo que queda delante del fuego: puntas de las ramas y piedras
+  textures/playa/fogata_frente.png          lo que queda delante del fuego: puntas de las ramas y piedras (_0 = sin quemar)
+  textures/playa/humo_{1..3}.png, soplo.png lo que sale al frotar y al soplar
+  textures/playa/refugio_frente.png         la vela con la puerta calada: va delante de Malva cuando duerme adentro
+  textures/playa/fogata_brasa.png           la brasa sola, para encenderla de a poco
   textures/playa/silueta_<obra>_{1..4}.png  a lapiz, solo la parte que sigue
   textures/playa/silueta_mesa.png
 Todas las partes de una obra comparten lienzo, asi calzan una sobre otra. Uso: .venv/bin/python tools/gen_campamento.py
@@ -114,7 +117,7 @@ def fogata(hasta, solo=None, brasa=True):
     return d
 
 
-def frente():
+def frente(quemada=True):
     """las puntas de abajo de las ramas y las piedras de delante, sacadas del mismo dibujo para que calcen.
     Hacia arriba las ramas se van perdiendo: se adivinan dentro del fuego"""
     d = Dibujo(360, 244, 15)
@@ -123,13 +126,14 @@ def frente():
     def cambio(a, b):
         m = Image.fromarray((np.abs(a - b).max(-1) > 9).astype("uint8") * 255)
         return np.array(m.filter(ImageFilter.GaussianBlur(1.0)), float) / 255
-    a = foto(); ramas_f(d, True)
+    a = foto(); ramas_f(d, quemada)
     b = foto(); piedras(d, DELANTE, 2)
     c = foto()
     y = d.yy / K + (d.n1 - 0.5) * 26 - 7 * np.cos((d.xx / K - 188) / 30)       # borde disparejo, mas bajo al centro
     baja = np.clip((y - 148) / 16, 0, 1)
-    d.a = np.clip(np.maximum(cambio(a, b) * (0.20 * np.clip((y - 70) / 60, 0, 1) + 0.80 * baja), cambio(b, c)), 0, 1) * d.a
-    d.guardar("textures/playa/fogata_frente.png", False)
+    ramas = 0.20 * np.clip((y - 70) / 60, 0, 1) + 0.80 * baja if quemada else baja
+    d.a = np.clip(np.maximum(cambio(a, b) * ramas, cambio(b, c)), 0, 1) * d.a
+    d.guardar("textures/playa/fogata_frente%s.png" % ("" if quemada else "_0"), False)
 
 
 LLAMAS = 6
@@ -220,6 +224,52 @@ def refugio(hasta, solo=None):
     return d
 
 
+PUERTA = [(208, 360), (218, 300), (236, 262), (252, 222), (276, 190), (292, 180), (334, 207), (355, 268), (362, 340), (352, 352)]
+
+
+def frente_refugio():
+    """lo mismo, sin lo oscuro de la puerta. Quedan delante las hojas de abajo de la cama, que la arropan"""
+    d = refugio(4)
+    hueco = d.mascara(suave(PUERTA, n=6))
+    d.a = d.a * (1 - hueco)
+    for x, y, l, a, c in ((222, 350, 58, 0.04, VERDE2), (268, 354, 60, -0.1, (204, 180, 112)), (308, 352, 58, -0.04, VERDE), (246, 346, 54, -0.2, VERDE), (290, 345, 50, 0.16, (190, 164, 98))):
+        hoja(d, x, y, l, a, c, 2.2)
+    d.guardar("textures/playa/refugio_frente.png", False)
+
+
+def brasa():
+    """las brasas de la parte 4, sueltas: el juego las sube de a poco y las aviva con cada soplo"""
+    d = Dibujo(360, 244, 15)
+    d.halo(188, 160, 66, (244, 120, 50), 0.95); d.halo(188, 160, 34, (255, 196, 96), 0.8)
+    for x, y, r, c in ((186, 162, 18, (226, 96, 44)), (163, 168, 13, (214, 84, 44)), (212, 168, 14, (222, 92, 44)), (190, 150, 11, (244, 150, 70)), (189, 162, 9, (255, 214, 130))):
+        d.forma(bola(x, y, r, r * 0.66, 9, 0, 0.2, d.rng), c, 1.6 if r > 6 else 0, 0.3)
+    d.guardar("textures/playa/fogata_brasa.png", False)
+
+
+def humo():
+    """tres bocanadas de aguada gris violeta, con el borde a medio dibujar, y las lineas de un soplo"""
+    for i, bolas in enumerate((((58, 74, 30), (86, 60, 26), (72, 44, 24), (46, 52, 20)), ((60, 66, 34), (90, 74, 22), (84, 46, 20)), ((52, 60, 26), (78, 70, 28), (92, 50, 20), (66, 38, 18)))):
+        d = Dibujo(140, 120, 40 + i)
+        borra = lambda m, r: np.asarray(Image.fromarray((np.clip(m, 0, 1) * 255).astype("uint8")).filter(ImageFilter.GaussianBlur(r * K)), float) / 255
+        blando = lambda x, y, rx, ry, r: borra(d.mascara(suave(bola(x, y, rx, ry, 11, 0, 0.13, d.rng))), r)
+        m = np.zeros((d.h, d.w))
+        for x, y, r in bolas:
+            m = np.maximum(m, blando(x, y, r, r * 0.92, 2.6))
+        # la aguada se junta en el borde y queda mas rala adentro
+        d.sobre(np.clip(m * (0.42 + 0.30 * (1 - borra(m, 9)) + 0.16 * d.n1), 0, 0.8), np.array((172, 167, 184.0)))
+        for x, y, r in bolas:
+            d.sobre(blando(x - r * 0.22, y - r * 0.26, r * 0.62, r * 0.55, 4) * 0.55, np.array((236, 233, 236.0)))
+        for x, y, r in bolas[1:3]:
+            a0 = d.rng.uniform(-0.9, 0.1)
+            d.tinta([(x + r * (0.92 - 0.12 * u) * math.cos(a0 + u), y + r * (0.86 - 0.12 * u) * math.sin(a0 + u)) for u in np.linspace(0, 1.9, 14)], 1.3, (134, 127, 146))
+        d.guardar(f"textures/playa/humo_{i + 1}.png", False)
+    d = Dibujo(120, 60, 44)
+    for y0, l, c in ((18, 92, -5), (31, 104, 3), (44, 80, 7)):
+        q = suave([(8, y0), (8 + l * 0.4, y0 + c), (8 + l * 0.75, y0 - c * 0.4), (8 + l, y0 + c * 0.8), (l - 2, y0 + c * 1.6 + 3)], False)
+        d.tinta(q, 5.4, (244, 240, 230)); d.tinta(q, 2.0, (120, 114, 128))
+    d.guardar("textures/playa/soplo.png", False)
+
+
 # ------------------------------------------------------------ lapiz
 def lapiz(im):
     a = np.array(im.convert("RGBA"), float) / 255
@@ -249,7 +299,7 @@ def main():
         for x in (v, v + ".import"):
             if os.path.exists(x):
                 os.remove(x)
-    frente(); llamas()
+    frente(); frente(False); llamas(); frente_refugio(); brasa(); humo()
     lapiz(Image.open(r("mesa.png"))).save(r("silueta_mesa.png"))
 
 

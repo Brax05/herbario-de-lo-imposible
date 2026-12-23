@@ -66,6 +66,8 @@ De la playa y el taller también se puede cambiar todo (sección 10 de `PROMPTS_
 - `malva_libreta.png`: 3 filas de 8 cuadros, 1792 x 1152 (celda 224 x 384, pies a 332 px). El orden está al comienzo de `tools/gen_libreta.py`.
 - `cocotero_1`, `deriva_1`, `rama_1`, `rama_2`, `piedra_1`, `concha_1`, `tela_1` (`.png`): cosas que se repiten.
 - `barco`, `cajas`, `maleta`, `carpa`, `fogata`, `llama_1` a `llama_3`, `mesa`, `poza` (`.png`): cosas únicas. La poza va vista desde arriba.
+- `refugio_frente.png`: la misma carpa de `refugio.png` con la puerta calada. Va delante de Malva cuando duerme adentro; si cambias una, cambia las dos.
+- `malva_fuego.png`: 5 filas de 8 cuadros, 2176 x 1920 (celda 272 x 384, pies a 332 px), de lado mirando a la derecha. Filas: arrodillarse, frotar, soplar, prende y levantarse.
 - `mat_<id>.png`: el dibujo de un material u objeto en la agenda. Los `id` están en `datos/materiales.json`.
 
 Del pincel y los Borrones:

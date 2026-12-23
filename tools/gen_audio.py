@@ -4,6 +4,7 @@
   audio/tomar.wav    : tallo que se corta y cae al bolso
   audio/fabricar.wav : tres golpes de madera y una campanita
   audio/lluvia.wav, grillos.wav, fuego.wav : en loop;  trueno.wav, beber.wav, comer.wav : una vez
+  audio/frotar.wav, soplo.wav, prende.wav : encender el fuego
 Correr:  python3 tools/gen_audio.py   (necesita numpy)
 """
 import os, wave
@@ -128,6 +129,26 @@ def comer():
         x += (t >= t0) * lowpass(rng.normal(0, 1, n), 0.35) * np.exp(-d * 26) * (0.6 + 0.4 * np.sin(2 * np.pi * 47 * d)) * 0.8
     save("comer.wav", x * 0.8)
 
+def encender():
+    """prender el fuego: una pasada del palito, un soplo y la llama que agarra"""
+    n = int(SR * 0.17); t = np.arange(n) / SR
+    x = lowpass(rng.normal(0, 1, n), 0.55) - lowpass(rng.normal(0, 1, n), 0.10)
+    x *= np.sin(np.pi * np.clip(t / 0.16, 0, 1)) ** 0.8 * (0.55 + 0.45 * np.sin(2 * np.pi * 118 * t) ** 2)      # madera contra madera
+    save("frotar.wav", x / np.abs(x).max() * 0.5)
+    n = int(SR * 0.85); t = np.arange(n) / SR
+    r = rng.normal(0, 1, n)
+    aire = lowpass(r, 0.32) - lowpass(r, 0.06)
+    x = aire * np.clip(t / 0.09, 0, 1) * np.clip((0.82 - t) / 0.5, 0, 1) ** 1.3 * (0.85 + 0.15 * smooth_noise(n, SR // 18))
+    save("soplo.wav", x / np.abs(x).max() * 0.42)
+    n = int(SR * 1.5); t = np.arange(n) / SR
+    r = rng.normal(0, 1, n)
+    x = lowpass(lowpass(r, 0.09), 0.12) * 6 * np.clip(t / 0.12, 0, 1) * np.exp(-np.clip(t - 0.16, 0, None) * 3.6)       # el fogonazo, grave
+    x += (lowpass(r, 0.4) - lowpass(r, 0.12)) * 0.5 * np.clip(t / 0.2, 0, 1) * np.exp(-np.clip(t - 0.2, 0, None) * 4.5)
+    for t0 in (0.18, 0.31, 0.38, 0.55, 0.71, 0.78, 0.97, 1.16):                                                         # y chasquidos
+        d = np.clip(t - t0, 0, None)
+        x += (t >= t0) * rng.normal(0, 1, n) * np.exp(-d * rng.uniform(160, 420)) * rng.uniform(0.3, 0.75)
+    save("prende.wav", x / np.abs(x).max() * 0.7)
+
 def clima():
     lluvia(); grillos(); fuego(); trueno(); beber(); comer()
 
@@ -152,5 +173,5 @@ if __name__ == "__main__":
         for a in sys.argv[1:]:
             globals()[a]()
     else:
-        ambiente(); paso(); tomar(); fabricar(); clima(); voces()
+        ambiente(); paso(); tomar(); fabricar(); clima(); encender(); voces()
     print("listo")

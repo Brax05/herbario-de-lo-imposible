@@ -22,6 +22,7 @@ import numpy as np
 from PIL import Image
 import gen_pasos as G
 import gen_gestos as Q
+import tinta_malva as T
 from gen_pasos import W, H, RAIZ, gira, suave
 from gen_gestos import de_lado, mez, HOMBRO, CINTURA, CODO, SUELO, PARADA
 
@@ -38,6 +39,7 @@ def gp(p, pivote, grados, dx=0.0, dy=0.0):
 
 
 def pose(cad, torso, pies, brazo, codo, pincel, detras=0, vuelta=None, cabeza=None):
+    Q.FASE += math.tau / 8
     im = de_lado(cad, torso, pies, brazo, codo, cabeza)
     dx, dy = cad[0], SUELO - 207.0 - cad[1]
     m = gp(MANO0, CODO, -codo) if codo else MANO0
@@ -125,6 +127,7 @@ FILAS = [("barrido", lambda: claves(BARRIDO)), ("reves", lambda: claves(REVES)),
 
 def fila(f):
     n, hacer = FILAS[f]
+    Q.FASE = 0.0
     ims, ds = [], []
     for im, d in hacer():
         if n == "voltereta":                    # rodando, siempre toca el suelo
@@ -149,7 +152,9 @@ def main():
             for i, im in enumerate(ims):
                 hoja.paste(im, (i * ANCHO, f * H))
             poses[FILAS[f][0]] = ds
-    hoja.save(os.path.join(RAIZ, "textures/anim/malva_combate.png"))
+    hoja.save(T.sale("textures/anim/malva_combate.png"))
+    if T.MESES:                                      # las manos quedan en el mismo sitio
+        return
     with open(os.path.join(RAIZ, "datos/pincel_poses.json"), "w") as fa:
         fa.write("{\n" + ",\n".join('"%s": %s' % (k, json.dumps(v)) for k, v in poses.items()) + "\n}\n")
 

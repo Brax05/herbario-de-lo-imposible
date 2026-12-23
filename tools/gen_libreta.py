@@ -9,7 +9,7 @@ Sale textures/anim/malva_libreta.png: 24 cuadros de 224 x 384 en 3 filas de 8 (d
   15 16 17 18 escribe con el lapiz      19 levanta la vista   20 piensa   21 22 frunce el ceno   23 se alegra
 Es provisional: si existe arte/malva_libreta.png (mismo formato), el juego usa esa.
 """
-import math, os
+import json, math, os
 from multiprocessing import Pool
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
@@ -25,7 +25,7 @@ CUERO, CUERO2 = (150, 98, 58, 255), (116, 72, 44, 255)
 HOJA = (250, 245, 230, 255)
 MORADO = (132, 99, 159, 255)
 
-hoja = Image.open(os.path.join(RAIZ, "entrada/malva/tinta_quieta.png")).convert("RGBA")
+hoja = Image.open(T.sale("entrada/malva/tinta_quieta.png")).convert("RGBA")
 
 
 def celda(i):
@@ -145,10 +145,20 @@ def cabeza_abajo(im, cara, baja):
     return f
 
 
+def vestir(cuerpo, col):
+    """unos meses despues: el poncho y el pelo suelto sobre el cuerpo ya sin antebrazos"""
+    if not T.MESES:
+        return cuerpo
+    cu = json.load(open(T.sale("entrada/malva/cuellos.json")))["quieta_0_%d" % col]
+    cab = Image.open(T.sale("entrada/malva/tinta_quieta_cabeza.png")).convert("RGBA").crop((col * W, 0, col * W + W, H))
+    return T.imagen(T.ropa.viste(T.premul(cuerpo), T.premul(cab), (T.R1, T.R2), 0, T.ropa.Cae(cu, suelo=331), T.ropa.Pelo(cu)))
+
+
 quieta, parpado = celda(0), celda(4)
-SIN_IZQ = borrar(quieta, IZQ)
-SIN_DOS = borrar(SIN_IZQ, DER)
 BOLSO = quieta.crop((70, 203, 88, 240))      # frente del bolso: tapa lo que sale de el
+SIN_IZQ = borrar(quieta, IZQ)
+SIN_DOS = vestir(borrar(SIN_IZQ, DER), 0)
+SIN_IZQ, quieta, parpado = vestir(SIN_IZQ, 0), vestir(quieta, 0), vestir(parpado, 4)
 PELLEJO, IRIS = (248, 214, 190, 255), (112, 78, 72, 255)
 
 
@@ -312,7 +322,7 @@ def main():
     tira = Image.new("RGBA", (W * COLS, H * 3), (0, 0, 0, 0))
     for i, c in enumerate(cuadros):
         tira.paste(c, (i % COLS * W, i // COLS * H))
-    tira.save(os.path.join(RAIZ, "textures/anim/malva_libreta.png"))
+    tira.save(T.sale("textures/anim/malva_libreta.png"))
     print("textures/anim/malva_libreta.png", tira.size)
 
 

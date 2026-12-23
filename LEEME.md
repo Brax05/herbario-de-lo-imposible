@@ -89,6 +89,7 @@ En `scripts/main.gd`, arriba: `color_radius_m`, `explore_radius_m`, `fade_second
 - `tools/gen_regiones.py`: plantas y rocas de las regiones nuevas (`textures/regiones/`). `tools/gen_lugares.py`: sus lugares y jefes (`textures/lugares/`). Provisionales.
 - `tools/gen_animales.py`: los animales chicos, con todos sus cuadros.
 - `scripts/playa.gd`: lo que hay en la playa: barco, base, poza, flores, cocoteros y maderos.
+- `scripts/encender.gd`: cómo Malva prende la fogata: se arrodilla, frota, sopla y la llama crece. Cuánto tarda está en `TODO_S`.
 - `scripts/ficha_malva.gd`: la ficha de arriba a la izquierda: cara, vida y aliento. Medidas y colores están arriba. Las barras y el medallón se pintan en `shaders/barra.gdshader` y `shaders/medallon.gdshader`; la hoja y la gota salen de `tools/gen_hud.py`.
 - `scripts/necesidades.gd`: hambre, sed y la hora del día junto al minimapa.
 - `scripts/combate.gd`: también lleva el aliento. Cuánto gasta cada acción y cuánto tarda en volver: `CORRER_S`, `GASTA`, `VUELVE_QUIETA`, `VUELVE_ANDANDO` y `REPUESTA`.
@@ -105,10 +106,12 @@ En `scripts/main.gd`, arriba: `color_radius_m`, `explore_radius_m`, `fade_second
 - Ya no se usan: `cast_shadow`, `post_watercolor`, `paper_overlay` y las hojas `malva_sombra_*.png`.
 - `tools/gen_textures.py`: plantas, papel y salpicaduras.
 - `tools/gen_malva.py`: la primera Malva hecha por código, en 8 direcciones (`textures/anim/`). El juego solo la usa si falta la de `arte/`.
-- `tools/tinta_malva.py`: el dibujo actual de Malva. Lee `entrada/malva/` y rehace todas sus hojas, también las de los tres programas que siguen. Es el único que hay que correr si se cambia su aspecto.
+- `tools/tinta_malva.py`: el dibujo actual de Malva. Lee `entrada/malva/` y rehace todas sus hojas, también las de `gen_pasos.py`, `gen_gestos.py`, `gen_fuego.py`, `gen_combate.py` y `gen_libreta.py`. Es el único que hay que correr si se cambia su aspecto.
 - `tools/gen_cabezas.py`: anota dónde está la cabeza de Malva en cada cuadro (`datos/malva_cabezas.json`). Con eso, al cambiar de pose el juego mueve una sola cabeza en vez de mezclar dos. Hay que correrlo si se cambia una hoja de Malva; `tinta_malva.py` lo hace solo.
 - `tools/gen_pasos.py`: la caminata, armada por piezas para que el pie de apoyo no resbale (`arte/malva_caminar.png`).
 - `tools/gen_gestos.py`: agacharse, beber, sentarse, hablar, dormir y despertar en la playa (`malva_gestos`, `malva_dormir` y `malva_orilla`, en `textures/anim/`).
+- `tools/gen_fuego.py`: arrodillarse, frotar, soplar y levantarse (`textures/anim/malva_fuego.png`).
+- `tools/ropa_meses.py`: el atuendo de «Unos meses después». Con `MALVA_LOOK=meses .venv/bin/python -B tools/tinta_malva.py` se dibujan sus hojas en `arte/meses/` y `textures/anim/meses/`. El juego todavía no las usa.
 - `tools/gen_cine.py`: las láminas de la cinemática y Malva de viaje (`textures/cine/`).
 - `tools/gen_pinceles.py`: pinceles, pinceladas y gotas (`textures/pincel/`).
 - `tools/gen_agenda.py`: agenda (`textures/agenda/`); también llama a `gen_isla.py`.

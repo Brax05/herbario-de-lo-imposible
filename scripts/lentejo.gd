@@ -8,7 +8,8 @@ const RADIO_LLUVIA := 4.5
 # hombro derecho en la celda de 224 x 384, por direccion: x, y, si mira a la derecha, si queda detras de ella
 const HOMBRO := [[80, 148, 0, 0], [92, 149, 1, 0], [96, 150, 1, 0], [142, 150, 1, 0], [146, 150, 1, 0], [126, 149, 0, 0], [118, 147, 0, 1], [92, 145, 0, 1]]
 # cuanto baja y se corre el hombro al final de cada gesto (mirando a la derecha)
-const GESTO := {"agachar": [28, 62], "beber": [22, 66], "sentar": [-22, 74], "calentar": [-20, 76], "apoyar": [6, 4], "despertar": [-22, 74]}
+const GESTO := {"agachar": [28, 62], "beber": [22, 66], "sentar": [-22, 74], "calentar": [-20, 76], "apoyar": [6, 4], "despertar": [-22, 74],
+	"arrodillarse": [15, 75], "frotar": [15, 75], "soplar": [26, 86], "prende": [-28, 79], "levantarse": [-28, 78]}
 
 var main: Node
 var donde := "no"                 # no, estela, hombro
@@ -86,8 +87,10 @@ func _al_hombro(delta: float) -> void:
 		detras = not derecha
 		if not derecha:
 			meta.x = 224.0 - meta.x
-	elif main.anim_state in ["gestos", "dormir"] and GESTO.has(g):
-		var k: float = clampf(main.anim_prev.f / 7.0, 0.0, 1.0) if g not in ["beber", "calentar"] else 1.0
+	elif main.anim_state in ["gestos", "dormir", "fuego"] and GESTO.has(g):
+		var k: float = clampf(main.anim_prev.f / 7.0, 0.0, 1.0) if g not in ["beber", "calentar", "frotar", "soplar", "prende"] else 1.0
+		if g == "levantarse":
+			k = 1.0 - k
 		var izq: bool = main.gestos.izquierda
 		h = HOMBRO[2]
 		meta = Vector2(h[0] + GESTO[g][0] * k, h[1] + GESTO[g][1] * k)

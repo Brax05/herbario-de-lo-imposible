@@ -531,7 +531,7 @@ const EN_GESTO := {"agachar": [22, 50, 34], "beber": [20, 54, 38], "apoyar": [5,
 var g_pincel := 0.0
 func seguir_mano() -> void:
 	var gesto: String = main.gestos.actual()
-	var de_gesto: bool = main.anim_state in ["gestos", "dormir", "orilla"]
+	var de_gesto: bool = main.anim_state in ["gestos", "dormir", "orilla", "fuego"]
 	pincel.visible = tiene and main.anim_state != "libreta" and accion != "rueda" and (not de_gesto or EN_GESTO.has(gesto))
 	if not pincel.visible:
 		return

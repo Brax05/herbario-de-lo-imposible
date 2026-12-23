@@ -125,7 +125,7 @@ El tema de la charla, el nombre del barco y el bote que falta son una propuesta.
 <tr>
 <td width="33%"><img src="diseno/malva-antes-del-accidente.jpg" alt="Hoja de diseño de Malva antes del accidente"><br><b>Antes del accidente.</b> Solo aparece en la cinemática del inicio.</td>
 <td width="33%"><img src="diseno/malva-llegada-isla.jpg" alt="Hoja de diseño de Malva al llegar a la isla"><br><b>Al llegar a la isla.</b> Es el diseño que usa la demo.</td>
-<td width="33%"><img src="diseno/malva-meses-despues.jpg" alt="Hoja de diseño de Malva con poncho y bastón"><br><b>Unos meses después.</b> Será el diseño principal. Falta animarlo.</td>
+<td width="33%"><img src="diseno/malva-meses-despues.jpg" alt="Hoja de diseño de Malva con poncho y bastón"><br><b>Unos meses después.</b> Será el diseño principal. Ya está dibujado para el juego, pero todavía no aparece en él.</td>
 </tr>
 </table>
 
@@ -180,12 +180,16 @@ Los nombres de los zorros son una propuesta.
 <td width="50%"><img src="docs/capturas/base_dia.jpg" alt="El campamento de Malva de día"></td>
 <td width="50%"><img src="docs/capturas/base_noche.jpg" alt="El campamento de noche, iluminado por la fogata"></td>
 </tr>
+<tr>
+<td><img src="docs/capturas/fogata_soplar.jpg" alt="Malva de rodillas sopla la brasa para encender la fogata"></td>
+<td><img src="docs/capturas/carpa_dormir.jpg" alt="Malva duerme dentro de su refugio, de noche"></td>
+</tr>
 </table>
 
 - **Movimiento:** Malva patina si da la vuelta corriendo, levanta polvo, gotea pigmento y puede rodar.
 - **Sonido:** cada región tiene su fondo, algunos lugares suenan al acercarse, los pasos cambian con el suelo y al pelear entran tambores.
-- **Día y noche:** un día completo dura 16 minutos, de los que 4 son de noche. Malva puede dormir en su refugio.
-- **Clima:** hay sol, viento, lluvia y niebla, y cada región tiene el suyo. La lluvia apaga la fogata.
+- **Día y noche:** un día completo dura 16 minutos, de los que 4 son de noche. Malva puede dormir dentro de su refugio.
+- **Clima:** hay sol, viento, lluvia y niebla, y cada región tiene el suyo. La lluvia apaga la fogata, y se vuelve a encender con una rama seca.
 - **Cámara:** es alta e inclinada, con Malva pequeña en pantalla y harto paisaje alrededor. Tiene tres vistas, se acerca un poco en los diálogos y se aleja sola ante algo grande.
 - **Animales:** cangrejos, ranas, conejos, cabras, lagartijas, libélulas y polillas. Comen, pasean, oyen a Malva y huyen.
 - **Minimapa:** un papel redondo que se dibuja al explorar y apunta al próximo objetivo.
@@ -488,7 +492,7 @@ Al exportar el juego, agrega `*.json` al filtro de archivos que no son recursos.
 **Falta**
 
 - [ ] Peleas con jefes y minijefes
-- [ ] Animaciones de Malva con poncho
+- [ ] Poner en el juego a Malva con poncho. Las animaciones ya tienen una primera versión
 - [ ] Arte definitivo de zorros, jefes, Borrones y lugares, y de los golpes de Malva
 - [ ] Vida propia en la mina de los tejones y el archivo de los búhos
 - [ ] Invernadero, laboratorio y baliza en la base

@@ -8,7 +8,7 @@ del pantalon se dobla en la rodilla y el pie apoyado retrocede parejo, asi no pa
   .venv/bin/python tools/gen_pasos.py            escribe arte/malva_caminar.png (8 filas x 16 cuadros)
 Lee entrada/malva/tinta_caminar.png y tinta_quieta.png, que hace tinta_malva.py con los recortes. Si Gemini entrega tiras completas, usa preparar_sprites.py y no este.
 """
-import math, os, sys
+import json, math, os, sys
 from multiprocessing import Pool
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
@@ -16,11 +16,11 @@ import tinta_malva as T
 
 RAIZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 W, H, E, N = 224, 384, 3, 16
-BASE = os.path.join(RAIZ, "entrada/malva/tinta_caminar.png")
+BASE = T.sale("entrada/malva/tinta_caminar.png")
 
 # ---------- recortes ----------
 CAM = Image.open(BASE).convert("RGBA")
-QUI = Image.open(os.path.join(RAIZ, "entrada/malva/tinta_quieta.png")).convert("RGBA")
+QUI = Image.open(T.sale("entrada/malva/tinta_quieta.png")).convert("RGBA")
 
 
 def celda(hoja, fila, col):
@@ -328,7 +328,18 @@ def cuadro(fila, p):
     t = ondea(cuerpo, fila, p, baja)
     if fila in (0, 4):
         im = encima(im, b2)
-    return encima(im, t)
+    im = encima(im, t)
+    return con_poncho(im, fila, p, baja) if T.MESES else im
+
+
+def con_poncho(im, fila, p, baja):
+    """el atuendo de los meses, encima del cuerpo ya armado: la tela y el pelo llegan un poco tarde al paso"""
+    a = 2 * math.pi * p
+    cu = CUELLOS[fila]
+    cu = (cu[0] + 0.5 * math.cos(a), cu[1] + baja)
+    lleva = {0: 0, 1: -2.6, 2: -3.4, 3: -2.6, 4: 0}[fila]
+    cae = T.ropa.Cae(cu, 0, (lleva + 2.0 * math.sin(a - 0.7), 1.2 * math.cos(2 * a - 0.9)), suelo=SUELO[fila] + 2)
+    return T.ropa.viste(im, ondea(CABEZA[fila], fila, p, baja), (T.R1, T.R2), fila, cae, T.ropa.Pelo(cu), a, (lleva * 0.7 + 1.6 * math.sin(a * 2 - 1.1), 1.5 * math.cos(a * 2 - 0.9)))
 
 
 def mueve_brazo(fila, brazo, p, baja):
@@ -368,6 +379,12 @@ def ondea(cuerpo, fila, p, baja):
 
 
 PIEZAS = {f: piezas(f) for f in range(5)}
+if T.MESES:
+    with open(T.sale("entrada/malva/cuellos.json")) as _f:
+        _c = json.load(_f)
+    CUELLOS = {f: _c["caminar_%d_3" % f] for f in range(5)}
+    _h = Image.open(T.sale("entrada/malva/tinta_caminar_cabeza.png")).convert("RGBA")
+    CABEZA = {f: grande(celda(_h, f, 3)) for f in range(5)}
 
 
 def a_imagen(im):
@@ -392,7 +409,7 @@ def main():
                 # al reflejarla, el pie que avanza es el otro: se corre medio ciclo
                 hoja.paste(c.transpose(Image.FLIP_LEFT_RIGHT), (((i + N // 2) % N) * W, (8 - f) * H))
         print("fila", f)
-    hoja.save(os.path.join(RAIZ, "arte/malva_caminar.png"))
+    hoja.save(T.sale("arte/malva_caminar.png"))
 
 
 if __name__ == "__main__":

@@ -44,7 +44,7 @@ func preparar(m: Node, ui: CanvasLayer) -> void:
 	main.lugares.descubierto.connect(func(l: Dictionary) -> void:
 		una_vez("lugar_" + l.id)
 		una_vez("lugar_" + l.id + "_2"))
-	main.playa.encendida.connect(func() -> void: _lista("fogata"))
+	main.playa.enc.encendida.connect(func() -> void: _lista("fogata"))
 	b_saltar = Button.new()
 	b_saltar.text = "Saltar tutorial"
 	b_saltar.flat = true
@@ -178,7 +178,7 @@ func _mostrar_paso() -> void:
 		"fogata", "refugio":
 			var id := paso
 			var parte: Dictionary = PARTES[id][mini(p.obra.get(id, 0), 3)]
-			r.accion({"id": "obra", "p": p.SITIO[id] + Vector3(0, 0, 0.8), "r": 2.4, "alto": 1.2, "verbo": parte.verbo, "nombre": parte.nombre,
+			r.accion({"id": "obra", "p": p.SITIO[id] + Vector3(0, 0, 0.8), "r": 2.4, "alto": 1.2, "marca": p.SITIO[id] + Vector3(0, 0, -2.2 if id == "fogata" else -0.2), "verbo": parte.verbo, "nombre": parte.nombre,
 				"aviso": func() -> String: return _falta(parte.con), "hacer": func() -> void: _armar(id)})
 	main.aldea.mostrar()
 	main.lentejo_n.poner("no" if numero() < numero("cuchillo") else "estela" if numero() <= numero("ruina") else "hombro" if paso != "libre" else main.lentejo_n.donde)
@@ -367,9 +367,6 @@ func _armar(id: String) -> void:
 
 func _lista(id: String) -> void:
 	main.playa.construir(id)
-	if id == "fogata":
-		main._sfx("fabricar")
-		main.fisica.salpicar(main.playa.FOGATA + Vector3(0, 0.4, 0.1), Vector3.ZERO, 8, Color("e98a3a"))
 	main.dialogos.pensar(id + "_2")
 	ir("refugio" if id == "fogata" else "noche")
 
@@ -377,9 +374,14 @@ func _lista(id: String) -> void:
 func duerme() -> bool:
 	if paso != "duerme":
 		return false
-	main.gestos.hacer(main.gestos.DORMIRSE)
-	get_tree().create_timer(2.4).timeout.connect(func() -> void: ir("meses"))
+	_a_dormir()
 	return true
+
+func _a_dormir() -> void:
+	await main.playa.acostarse()
+	await get_tree().create_timer(1.6).timeout       # un rato para verla dormida
+	if paso == "duerme":
+		ir("meses")
 
 func _meses() -> void:
 	con_libreta = true
@@ -391,6 +393,8 @@ func _meses() -> void:
 	main.fundir(0.0, 0.5)
 
 func _despues() -> void:
+	main.playa.afuera()
+	main.playa.enc.cortar()
 	main.gestos.cola.clear()
 	main.gestos.traba = false
 	main.playa.construir("fogata", true)

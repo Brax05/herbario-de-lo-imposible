@@ -319,8 +319,7 @@ func dormir(fin := Callable()) -> void:
 	if durmiendo:
 		return
 	durmiendo = true
-	main.gestos.hacer(main.gestos.DORMIRSE)
-	await get_tree().create_timer(2.2).timeout
+	await main.playa.acostarse()
 	await main.fundir(1.0, 1.1, Color("20223a"))
 	if hora > 0.5:
 		dias += 1
@@ -329,13 +328,12 @@ func dormir(fin := Callable()) -> void:
 	ya()
 	main.necesidades.dormir()
 	await get_tree().create_timer(0.9).timeout
-	main.gestos.hacer(main.gestos.DORMIDA)
 	await main.fundir(0.0, 1.5)
-	main.gestos.hacer(main.gestos.DESPERTAR, Vector3.INF, true, func() -> void:
-		durmiendo = false
-		main.partida.pronto()
-		if fin.is_valid():
-			fin.call())
+	await main.playa.levantarse()
+	durmiendo = false
+	main.partida.pronto()
+	if fin.is_valid():
+		fin.call()
 
 # ---------- guardado ----------
 func estado() -> Dictionary:

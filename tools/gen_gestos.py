@@ -32,7 +32,7 @@ from gen_pasos import W, H, E, RAIZ, encima, gira, tira, mascara, suave
 
 PIEL, TINTA = (247, 212, 186), (43, 36, 34)
 MARGEN = 64
-TITERE = Image.open(os.path.join(RAIZ, "entrada/malva/tinta_titere.png")).convert("RGBA")
+TITERE = Image.open(T.sale("entrada/malva/tinta_titere.png")).convert("RGBA")
 
 
 def piezas():
@@ -57,7 +57,20 @@ CUELLO = (118.0, 123.0)            # donde gira la cabeza
 FRENTE = G.grande(G.celda(G.QUI, 0, 0))
 BRAZO_F = mascara([(143, 130), (148, 128), (155, 145), (162, 166), (165, 184), (160, 190), (163, 212), (160, 232), (146, 232), (145, 205), (142.5, 188), (139.5, 178), (140.5, 160), (139.5, 148)], 0.3)
 ARRIBA = np.clip((123 - G.YY) / 1.5, 0, 1)[..., None]
+if T.MESES:
+    CABEZA_F = Image.open(T.sale("entrada/malva/tinta_quieta_cabeza.png")).convert("RGBA").crop((0, 0, W, H))
 G.ensancha(MARGEN)
+FASE = 0.0                          # en que va la vuelta: mece los flecos y las puntas del pelo
+
+
+def vestida(im, cab, torso, cabeza, cual, dx, dy, alza=0.0, medio=None):
+    """el atuendo de los meses sobre el cuerpo de lado"""
+    cu, a = G.CUELLOS[2], math.radians(torso)
+    en = lambda p: (CINTURA[0] + (p[0] - CINTURA[0]) * math.cos(a) - (p[1] - CINTURA[1]) * math.sin(a) + dx, CINTURA[1] + (p[0] - CINTURA[0]) * math.sin(a) + (p[1] - CINTURA[1]) * math.cos(a) + dy)
+    n, q = en(cu), en(CUELLO)
+    cae = T.ropa.Cae(n, torso, (0.7 * math.sin(FASE), 0), 0.8 * (1 - suave(45, 78, abs(torso))), SUELO + 1, min(max(alza, 0), 1))
+    fc = {"l": 2, "c": 1}[cual[0]] if cual != "lejos" else 3
+    return T.ropa.viste(im, cab, (T.R1, T.R2), 2, cae, T.ropa.Pelo(cu, torso + cabeza, CUELLO, (q[0] - CUELLO[0], q[1] - CUELLO[1]), suelo=SUELO), FASE, fila_cab=fc, medio=medio)
 
 
 def tobillo(x, y, g):
@@ -100,7 +113,8 @@ def de_lado(cad, torso, pies, brazo, codo=0.0, cabeza=None, cual="lado", delante
     a = math.radians(torso)
     nx, ny = CUELLO[0] - CINTURA[0], CUELLO[1] - CINTURA[1]
     qx, qy = CINTURA[0] + nx * math.cos(a) - ny * math.sin(a) + dx, CINTURA[1] + nx * math.sin(a) + ny * math.cos(a) + dy
-    im = encima(im, gira(CABEZAS[cual], CUELLO, torso + cabeza, qx - CUELLO[0], qy - CUELLO[1]))
+    cab = gira(CABEZAS[cual], CUELLO, torso + cabeza, qx - CUELLO[0], qy - CUELLO[1])
+    im = vestida(im, cab, torso, cabeza, cual, dx, dy, brazo / 110 * 0.6) if T.MESES else encima(im, cab)
     return encima(im, br) if delante else im
 
 
@@ -146,9 +160,9 @@ def apoyar(i):
 
 def hablar(i):
     """de frente: usa el cuadro quieto, levanta la mano libre y abre la boca a ratos"""
-    g = FRENTE
+    g = G.grande(CABEZA_F) if T.MESES else FRENTE
     if i in (1, 2, 4, 6):
-        c = G.celda(G.QUI, 0, 0)
+        c = CABEZA_F if T.MESES else G.celda(G.QUI, 0, 0)
         c = c.resize((W * 4, H * 4), Image.BICUBIC)
         d = ImageDraw.Draw(c)
         ab = {1: 3.4, 2: 2.0, 4: 3.8, 6: 2.6}[i]
@@ -157,6 +171,11 @@ def hablar(i):
         d.ellipse([(x - 5.2) * 4, (y - ab * 0.6) * 4, (x + 5.2) * 4, (y + ab * 1.25) * 4], fill=(132, 52, 52, 255), outline=TINTA + (255,), width=5)
         g = G.grande(c.resize((W, H), Image.LANCZOS))
     alza = [0, 14, 22, 24, 18, 8, 2, 0][i]
+    if T.MESES:
+        cu = G.json.load(open(T.sale("entrada/malva/cuellos.json")))["quieta_0_0"]
+        im = encima(gira(FRENTE * BRAZO_F, (145, 136), -alza, 0, 0, 1.0, 1 - alza * 0.006), gira(FRENTE * (1 - BRAZO_F), (0, 0), 0))
+        giro = 2.0 * onda(i)
+        return T.ropa.viste(im, gira(g, (113, 123), giro), (T.R1, T.R2), 0, T.ropa.Cae(cu, 0, (0.8 * onda(i), 0), suelo=SUELO), T.ropa.Pelo(cu, giro, (113, 123)), FASE)
     cuerpo = g * (1 - BRAZO_F)
     im = encima(gira(g * BRAZO_F, (145, 136), -alza, 0, 0, 1.0, 1 - alza * 0.006), gira(cuerpo * (1 - ARRIBA), (0, 0), 0))
     return encima(im, gira(cuerpo * ARRIBA, (113, 123), 2.0 * onda(i)))
@@ -231,7 +250,9 @@ HOJAS = {"gestos": ([agachar, beber, sentar, calentar, apoyar, hablar], 224, 0, 
 
 def cuadro(p):
     n, f, i = p
+    global FASE
     fs, ancho, y0, y1 = HOJAS[n]
+    FASE = i / 8 * 2 * math.pi
     im = G.a_imagen(fs[f](i))
     m = (im.width - ancho) // 2
     a = np.asarray(im)[..., 3].copy()
@@ -242,7 +263,7 @@ def cuadro(p):
 
 
 def main():
-    nombres = [a for a in sys.argv[1:] if a in HOJAS] or list(HOJAS)
+    nombres = [a for a in sys.argv[1:] if a in HOJAS] or [n for n in HOJAS if n != "orilla" or not T.MESES]
     lista = [(n, f, i) for n in nombres for f in range(len(HOJAS[n][0])) for i in range(8)]
     with Pool(6) as pool:
         celdas = pool.map(cuadro, lista, 2)
@@ -252,7 +273,7 @@ def main():
         for (m, f, i), c in zip(lista, celdas):
             if m == n:
                 hoja.paste(c, (i * ancho, f * (y1 - y0)))
-        hoja.save(os.path.join(RAIZ, "textures/anim/malva_%s.png" % n))
+        hoja.save(T.sale("textures/anim/malva_%s.png" % n))
         print("textures/anim/malva_%s.png" % n, hoja.size)
 
 

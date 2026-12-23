@@ -1,12 +1,13 @@
 extends RefCounted
 # Gestos de Malva: agacharse, beber, sentarse, calentarse, apoyarse, hablar, dormir y como despierta en la playa
-# (textures/anim/malva_gestos.png, malva_dormir.png y malva_orilla.png, tools/gen_gestos.py), y lo que hace mientras lee la libreta.
+# (textures/anim/malva_gestos.png, malva_dormir.png y malva_orilla.png, tools/gen_gestos.py; malva_fuego.png, tools/gen_fuego.py), y lo que hace mientras lee la libreta.
 # Un gesto es una lista de pasos [nombre, cuadro inicial, cuadro final, segundos, vueltas]; vueltas -1 = hasta soltar().
 
 # [hoja, fila]
 const DONDE := {"agachar": ["gestos", 0], "beber": ["gestos", 1], "sentar": ["gestos", 2], "calentar": ["gestos", 3], "apoyar": ["gestos", 4], "hablar": ["gestos", 5],
 	"dormir": ["dormir", 0], "despertar": ["dormir", 1],
-	"tirada": ["orilla", 0], "reacciona": ["orilla", 1], "rodillas": ["orilla", 2], "marea": ["orilla", 3], "pararse": ["orilla", 4]}
+	"tirada": ["orilla", 0], "reacciona": ["orilla", 1], "rodillas": ["orilla", 2], "marea": ["orilla", 3], "pararse": ["orilla", 4],
+	"arrodillarse": ["fuego", 0], "frotar": ["fuego", 1], "soplar": ["fuego", 2], "prende": ["fuego", 3], "levantarse": ["fuego", 4]}
 const TOMAR := [["agachar", 0, 7, 0.26, 1], ["agachar", 7, 7, 0.16, 1], ["agachar", 7, 0, 0.24, 1]]
 const ALCANZAR := [["apoyar", 0, 7, 0.22, 1], ["apoyar", 7, 7, 0.2, 1], ["apoyar", 7, 0, 0.22, 1]]
 const CHOCAR := [["apoyar", 0, 7, 0.13, 1], ["apoyar", 7, 7, 0.18, 1], ["apoyar", 7, 0, 0.2, 1]]
@@ -67,6 +68,15 @@ func soltar(pasos: Array = [], fin := Callable()) -> void:
 		al_fin = fin
 	if cola.is_empty():
 		_terminar()
+
+# por donde va la vuelta (0 a 1), y cambiarle la velocidad sin que salte
+func avance() -> float:
+	return fposmod(t / cola[0][3], 1.0) if activo() else 0.0
+
+func ritmo(seg: float) -> void:
+	if activo():
+		t *= seg / cola[0][3]
+		cola[0][3] = seg
 
 func _terminar() -> void:
 	traba = false

@@ -331,7 +331,7 @@ func _make_audio() -> void:
 	music.stream = m
 	music.bus = "Musica"
 	add_child(music)
-	for n in ["tomar", "fabricar", "pagina", "agenda_abrir", "agenda_cerrar", "mapa_pinta", "ui_click", "beber", "comer", "trueno", "golpe_aire_1", "golpe_aire_2", "golpe_pincel", "golpe_fuerte", "pintar", "rodar", "herida", "especial", "escupe", "marca", "mejora", "frena", "borron"]:
+	for n in ["tomar", "fabricar", "pagina", "agenda_abrir", "agenda_cerrar", "mapa_pinta", "ui_click", "beber", "comer", "trueno", "golpe_aire_1", "golpe_aire_2", "golpe_pincel", "golpe_fuerte", "pintar", "rodar", "herida", "especial", "escupe", "marca", "mejora", "frena", "borron", "frotar", "soplo", "prende"]:
 		var ap := AudioStreamPlayer.new()
 		ap.stream = load("res://audio/%s.wav" % n)
 		ap.bus = "Efectos"
@@ -625,7 +625,8 @@ func hoja_quieta() -> Texture2D:
 # Las otras hojas de Malva, de 8 cuadros por fila: arte/malva_<nombre>.png, o las de tools/gen_libreta.py, gen_gestos.py y
 # gen_combate.py en textures/anim/. [filas, celda en px, donde van los pies]. Acostada ocupa mas ancho que de pie.
 const HOJAS := {"libreta": [3, ANIM_CELL, ANIM_FEET], "gestos": [6, ANIM_CELL, ANIM_FEET], "combate": [8, Vector2(288, 384), ANIM_FEET],
-	"dormir": [2, Vector2(336, 256), 204.0], "orilla": [5, Vector2(352, 384), ANIM_FEET]}
+	"dormir": [2, Vector2(336, 256), 204.0], "orilla": [5, Vector2(352, 384), ANIM_FEET],
+	"fuego": [5, Vector2(272, 384), ANIM_FEET]}
 func _hoja_extra(n: String) -> void:
 	for src: String in ["arte", "textures/anim"]:
 		var t := _sheet("res://%s/malva_%s.png" % [src, n])
@@ -1769,6 +1770,8 @@ func _chocar(p: Vector3, radio := RADIO_MALVA, malva := true) -> Vector3:
 	if malva:
 		tope = []
 		tope_cuanto = 0.0
+		if sin_choque:
+			return p
 	var c := _chunk_of(p)
 	# dos vueltas: si al salir de una roca queda dentro de otra, tambien sale de esa
 	for vuelta in 2:
@@ -2309,6 +2312,8 @@ func _process(delta: float) -> void:
 		gestos.soltar(gestos.PARARSE)       # sentada junto al fuego: se levanta al querer caminar
 	if parada():
 		move = Vector3.ZERO
+	if paseo != Vector3.INF:
+		move = _pasear(delta)
 	var pausado: bool = in_menu or agenda.is_open or en_escena
 	combate.mover(delta, pausado or gestos.traba)
 	_move_player(move, delta)
@@ -2411,6 +2416,31 @@ func _update_luces(delta: float) -> void:
 			else:
 				datos.append(Vector4.ZERO)
 		(par[0] as ShaderMaterial).set_shader_parameter("luces", datos)
+
+# ---------- camina sola hasta un punto (se puede esperar con await) ----------
+var paseo := Vector3.INF
+var paseo_t := 0.0
+var sin_choque: bool:             # entra donde siempre chocaria: la carpa, la fogata
+	get: return playa != null and (playa.adentro or playa.enc.capas or playa.enc.fase != "")
+
+func pasear(p: Vector3) -> void:
+	paseo = Vector3(p.x, 0, p.z)
+	paseo_t = 0.0
+	while paseo != Vector3.INF:
+		await get_tree().process_frame
+
+func _pasear(delta: float) -> Vector3:
+	paseo_t += delta
+	running = false
+	var d := Vector3(paseo.x - player.position.x, 0, paseo.z - player.position.z)
+	if d.length() < 0.05 or paseo_t > 4.0:
+		if d.length() < 0.6:       # el ultimo pasito, para quedar justo
+			player.position += d
+		paseo = Vector3.INF
+		vel = Vector3.ZERO
+		acel = Vector3.ZERO
+		return Vector3.ZERO
+	return d.normalized() * clampf(d.length() / 0.45, 0.12, 1.0)
 
 # ---------- movimiento de Malva ----------
 func _move_player(move: Vector3, delta: float) -> void:

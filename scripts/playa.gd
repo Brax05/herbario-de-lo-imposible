@@ -18,6 +18,7 @@ const VERDES := [["helecho", 1.2, 2.4], ["mata", 0.9, 1.5], ["rojiza", 0.9, 1.4]
 
 var main: Node
 var llamas: Array[MeshInstance3D] = []
+var lena: MeshInstance3D
 var frente: MeshInstance3D        # ramas y piedras que tapan la base del fuego
 var mesa: Node3D
 var fuego_vivo := false
@@ -37,6 +38,7 @@ var t := 0.0
 
 func _init(m: Node) -> void:
 	main = m
+	enc = load("res://scripts/encender.gd").new(m, self)
 	for q: Array in [[NAUFRAGIO, 8.5], [BASE, 8.5], [POZA, 4.6], [FLORES, 5.5]]:
 		main.reserved.append({"p": q[0], "r": q[1]})
 
@@ -180,42 +182,34 @@ func hacer_parte(id: String) -> void:
 	main.en_escena = false
 	main.player.position = main._chocar(main.player.position)
 
-# ---------- encender frotando: se mantiene el boton; si lo suelta, no pierde lo que lleva ----------
-const FROTA_S := 3.4
-const FROTAR := [["agachar", 0, 7, 0.26, 1], ["agachar", 5, 8, 0.34, -1]]
-var frotando := false
-var frota := 0.0
-var suelto := 0.0
-var humo_t := 0.0
-signal encendida
+# ---------- encender: scripts/encender.gd ----------
+var enc: RefCounted
+var frotando: bool:
+	get: return enc.pide()
+var frota: float:
+	get: return enc.frota
+var crece := 1.0                  # 0 recien prendida, 1 fuego entero
+var llamas_f := 1.0
+var humea_t := 1.0
 
 func frotar() -> void:
-	frotando = true
-	suelto = 0.0
-	main.gestos.hacer(FROTAR, FOGATA)
+	enc.empezar()
 
-func _frotar(delta: float) -> void:
-	if not frotando:
-		return
-	if Input.is_action_pressed("tomar"):
-		suelto = 0.0
-		frota = minf(1.0, frota + delta / FROTA_S)
-		humo_t -= delta
-		if humo_t <= 0.0:
-			humo_t = lerpf(0.34, 0.12, frota)
-			var brasa := frota > 0.62 and randf() < 0.6
-			main.fisica.salpicar(FOGATA + Vector3(randf_range(-0.12, 0.12), 0.25, 0.1), Vector3(0, 0.5, 0), 1, Color("e98a3a") if brasa else Color("a9a7a4"))
-			main.golpe_sfx(0.16, 1.7 + randf() * 0.3)
-	else:
-		suelto += delta
-	if frota >= 1.0:
-		frotando = false
-		frota = 0.0
-		main.gestos.soltar([["agachar", 7, 0, 0.24, 1]])
-		encendida.emit()
-	elif suelto > 0.35:
-		frotando = false
-		main.gestos.soltar([["agachar", 7, 0, 0.24, 1]])
+# el dibujo de atras: la obra a medias o la fogata lista
+func fondo_fogata() -> MeshInstance3D:
+	return lena if lena != null else obra_mi.get("fogata")
+
+# la llama agarra de golpe, se achica un poco y despues crece
+func _fuerza() -> float:
+	return minf(1.08, lerpf(0.16, 1.0, smoothstep(0.0, 1.0, crece)) + 0.24 * exp(-pow((crece - 0.13) / 0.075, 2.0)))
+
+func _llamas(f: float) -> void:
+	for mi in llamas:
+		var tam: Vector2 = mi.get_meta("tam")
+		mi.scale = Vector3(tam.x * lerpf(0.55, 1.0, f), tam.y * f, 1.0)
+		mi.position = mi.get_meta("pie") + mi.basis.y.normalized() * tam.y * f * 0.5
+	(charco.material_override as ShaderMaterial).set_shader_parameter("strength", 0.16 * f)
+	luz_fuego.set_meta("fuerza", f)
 
 # la obra terminada
 func construir(id: String, _ya := true) -> void:
@@ -229,7 +223,13 @@ func construir(id: String, _ya := true) -> void:
 		_cosa("deriva_2", FOGATA + Vector3(2.3, 0, 0.9), 0.95, [[-0.6, 0, 0.3, 0.5, 0]], true, "deriva")
 		_fogata()
 	else:
-		_cosa("refugio", REFUGIO, 3.3, [[-1.7, -0.45, 0.6, 1.7, -0.45]], false, "carpa")
+		carpa = _cosa("refugio", REFUGIO, 3.3, [[-1.7, -0.45, 0.6, 1.7, -0.45]], false, "carpa")
+		# si llega arte/refugio.png hace falta tambien arte/refugio_frente.png; sin ese, duerme delante
+		if main._art("refugio") == null or main._art("refugio_frente") != null:
+			var tl := dibujo("refugio_frente")
+			lona = main._upright(fijos, REFUGIO, Vector2(3.3 * tl.get_width() / tl.get_height(), 3.3), main._mat_pintado(tl, 0.0, 0.0, true))
+			lona.position = carpa.position + carpa.basis.z.normalized() * 0.04
+			lona.visible = false
 		main.recoleccion.accion({"id": "dormir", "p": REFUGIO + Vector3(0, 0, 0.9), "r": 2.0, "alto": 1.6, "verbo": "Dormir", "si": func() -> bool: return main.cielo.se_puede_dormir(),
 			"hacer": func() -> void:
 				if not main.historia.duerme():
@@ -239,6 +239,50 @@ func construir(id: String, _ya := true) -> void:
 		main.plano_cosas = []
 	# si Malva quedo encima, sale a un lado
 	main.player.position = main._chocar(main.player.position)
+
+# ---------- dormir adentro de la carpa ----------
+const CAMA := REFUGIO + Vector3(-0.42, 0, -0.42)
+const PUERTA := REFUGIO + Vector3(-0.25, 0, 0.62)
+var carpa: MeshInstance3D
+var lona: MeshInstance3D          # la carpa con la puerta calada, que va delante de ella
+var adentro := false
+
+# camina hasta la puerta, entra agachandose y se acuesta; se puede esperar con await
+func acostarse() -> void:
+	if lona == null:
+		main.gestos.hacer(main.gestos.DORMIRSE)
+		await main.get_tree().create_timer(2.2).timeout
+		return
+	adentro = true
+	await main.pasear(PUERTA)
+	_poner_lona(true)
+	main.gestos.hacer(main.gestos.DORMIRSE, main.player.position + Vector3.LEFT)
+	main.create_tween().tween_property(main.player, "position", CAMA, 0.62).set_trans(Tween.TRANS_SINE).set_delay(0.12)
+	await main.get_tree().create_timer(2.2).timeout
+
+# despierta, se sienta y sale por la puerta
+func levantarse() -> void:
+	main.gestos.hacer(main.gestos.DESPERTAR, main.player.position + Vector3.LEFT if adentro else Vector3.INF)
+	if adentro:
+		await main.get_tree().create_timer(2.25).timeout
+		main.create_tween().tween_property(main.player, "position", PUERTA + Vector3(0, 0, 0.12), 0.55).set_trans(Tween.TRANS_SINE)
+	while main.gestos.activo():
+		await main.get_tree().process_frame
+	if adentro:
+		await main.pasear(REFUGIO + Vector3(-0.25, 0, 1.25))
+	afuera()
+
+func _poner_lona(si: bool) -> void:
+	lona.visible = si
+	carpa.sorting_offset = -1.6 if si else 0.0
+	(carpa.material_override as ShaderMaterial).set_shader_parameter("tapa", 0.0 if si else 1.0)      # que no se abra sobre ella
+
+# de golpe, cuando la escena la lleva a otro lado
+func afuera() -> void:
+	if not adentro:
+		return
+	adentro = false
+	_poner_lona(false)
 
 # ---------- las flores oyen ----------
 func voz(si: bool) -> void:
@@ -274,7 +318,7 @@ func interrogar() -> void:
 
 func _fogata() -> void:
 	fuego_vivo = true
-	var lena := _cosa("fogata", FOGATA, 1.35, [[0, -0.25, 0.75]])
+	lena = _cosa("fogata", FOGATA, 1.35, [[0, -0.25, 0.75]])
 	# el fuego nace en el cruce de las ramas: va delante de la lena y detras de las puntas y las piedras de delante
 	var px := 1.35 / 244.0           # metros por pixel del dibujo
 	var arriba := lena.basis.y.normalized()
@@ -286,6 +330,8 @@ func _fogata() -> void:
 		var mi: MeshInstance3D = main._upright(fijos, FOGATA, Vector2(alto * tx.get_width() / tx.get_height(), alto), main._mat_pintado(tx))
 		var sube := alto * 0.5 - (68.0 if propia else 96.0) * px
 		mi.position = lena.position + Vector3(8.0 * px, 0, 0) + arriba * sube + hacia * 0.03
+		mi.set_meta("tam", Vector2(mi.scale.x, alto))
+		mi.set_meta("pie", mi.position - arriba * alto * 0.5)
 		mi.visible = false
 		llamas.append(mi)
 	if main._art("fogata") == null:
@@ -307,8 +353,8 @@ func _fogata() -> void:
 	fijos.add_child(luz_fuego)
 	s_fuego = main.cielo_bucle("fuego")
 	var r: Node = main.recoleccion
-	r.accion({"id": "sentarse", "p": FOGATA, "r": 1.75, "alto": 0.6, "verbo": "Sentarse", "si": func() -> bool: return fuego_vivo, "hacer": sentarse})
-	r.accion({"id": "encender", "p": FOGATA, "r": 1.75, "alto": 0.6, "verbo": "Encender", "si": func() -> bool: return not fuego_vivo,
+	r.accion({"id": "sentarse", "p": FOGATA, "r": 1.75, "alto": 0.6, "marca": FOGATA + Vector3(0, 0, -2.3), "verbo": "Sentarse", "si": func() -> bool: return fuego_vivo, "hacer": sentarse})
+	r.accion({"id": "encender", "p": FOGATA, "r": 1.75, "alto": 0.6, "marca": FOGATA + Vector3(0, 0, -2.5), "verbo": "Encender", "si": func() -> bool: return not fuego_vivo,
 		"aviso": func() -> String: return "" if main.bolso.cuantos("rama") > 0 else "Necesito: una rama seca", "hacer": encender})
 
 func sentarse() -> void:
@@ -318,7 +364,7 @@ func sentarse() -> void:
 func encender() -> void:
 	main.bolso.tiene["rama"] = main.bolso.cuantos("rama") - 1
 	main.bolso.cambio.emit()
-	main.gestos.hacer(main.gestos.TOMAR, FOGATA, true, func() -> void: prender(true))
+	enc.empezar(true)
 
 func prender(si: bool) -> void:
 	if si == fuego_vivo or not puesto.has("fogata"):
@@ -326,10 +372,10 @@ func prender(si: bool) -> void:
 	fuego_vivo = si
 	charco.visible = si
 	luz_fuego.visible = si
-	if si:
-		main._sfx("fabricar")
-		main.fisica.salpicar(FOGATA + Vector3(0, 0.4, 0.1), Vector3.ZERO, 6, Color("e98a3a"))
-	else:
+	crece = 1.0
+	if not si:
+		for i in 5:
+			enc.nube(randf_range(0.7, 1.1), 0.8, 0.3)
 		main.fisica.salpicar(FOGATA + Vector3(0, 0.4, 0.1), Vector3.ZERO, 5, Color("8d9097"))
 		if main.player.position.distance_to(FOGATA) < 16.0:
 			main.pensar("fuego_apagado")
@@ -349,7 +395,7 @@ func poner_mesa() -> void:
 
 func mover(delta: float) -> void:
 	t += delta
-	_frotar(delta)
+	enc.mover(delta)
 	# las flores se encienden con la voz
 	var v := move_toward(habla_v, 1.0 if habla_si else 0.0, delta * 2.6)
 	if v != habla_v:
@@ -363,6 +409,10 @@ func mover(delta: float) -> void:
 		frente.visible = fuego_vivo
 	if s_fuego == null:
 		return
+	if crece < 1.0 or llamas_f != 1.0:
+		crece = minf(1.0, crece + delta / 1.9)
+		llamas_f = _fuerza()
+		_llamas(llamas_f)
 	# la lluvia la apaga
 	mojada = mojada + delta if main.cielo.lluvia > 0.6 and fuego_vivo else 0.0
 	if mojada > 7.0:
@@ -373,7 +423,11 @@ func mover(delta: float) -> void:
 	if oye != s_fuego.playing:
 		s_fuego.playing = oye
 	if oye:
-		s_fuego.volume_db = linear_to_db(clampf(1.0 - d / 11.0, 0.02, 1.0) * 0.5)
+		s_fuego.volume_db = linear_to_db(clampf(1.0 - d / 11.0, 0.02, 1.0) * 0.5 * clampf(llamas_f, 0.1, 1.0))
+		humea_t -= delta
+		if humea_t <= 0.0:          # un hilo de humo
+			humea_t = randf_range(0.9, 1.7)
+			enc.nube(0.75, 0.32, 0.08)
 
 # ---------- tramos de arena ----------
 func tramo(k: Vector2i, root: Node3D) -> void:

@@ -160,8 +160,8 @@ func poner(tipo: String, root: Node3D, p: Vector3) -> void:
 # ---------- en vivo ----------
 func _process(delta: float) -> void:
 	t += delta
-	var libre: bool = not main.in_menu and not main.agenda.is_open and not main.en_escena and not main.gestos.traba
 	var frota: bool = main.playa.frotando
+	var libre: bool = not main.in_menu and not main.agenda.is_open and not main.en_escena and not main.gestos.traba and not frota and main.paseo == Vector3.INF
 	capa.visible = libre or frota
 	if not main.in_menu and not main.en_escena:
 		reloj += delta
@@ -373,7 +373,8 @@ func _dibujar() -> void:
 	if cerca.is_empty():
 		return
 	var cam: Camera3D = main.camera
-	var q := cam.unproject_position(cerca.p + Vector3(0, 0, -minf(cerca.alto, 2.2) * 0.82)) + Vector2(0, -30.0 + sin(t * 2.4) * 1.5)
+	var sobre: Vector3 = cerca.get("marca", cerca.p + Vector3(0, 0, -minf(cerca.alto, 2.2) * 0.82))
+	var q := cam.unproject_position(sobre) + Vector2(0, -30.0 + sin(t * 2.4) * 1.5)
 	var pant := capa.size
 	q = Vector2(clampf(q.x, 90.0, pant.x - 90.0), clampf(q.y, 60.0, pant.y - 60.0))
 	var puede: bool = cerca.aviso == ""
@@ -395,16 +396,17 @@ func _tecla(q: Vector2, letra: String, color: Color) -> void:
 	capa.draw_polyline(pts, color, 2.6, true)
 	capa.draw_string(f_titulo, q + Vector2(-14, 11), letra, HORIZONTAL_ALIGNMENT_CENTER, 28, 30, color)
 
-# un aro morado que se va cerrando mientras frota
+# un aro morado que se va cerrando mientras frota; va debajo de la fogata, para no tapar a Malva
 func _dibujar_frota() -> void:
-	var q: Vector2 = main.camera.unproject_position(main.playa.FOGATA + Vector3(0, 0, -1.5))
+	var q: Vector2 = main.camera.unproject_position(main.playa.FOGATA + Vector3(0, 0, 0.75)) + Vector2(0, 34)
 	var f: float = main.playa.frota
 	capa.draw_circle(q, 26.0, Color("f5f1e8", 0.9), true, -1.0, true)
 	capa.draw_arc(q, 25.0, 0.0, TAU, 40, Color(INK, 0.35), 3.0, true)
-	capa.draw_arc(q, 25.0, -PI * 0.5, -PI * 0.5 + TAU * f, 40, Color("7b4fa0"), 6.0, true)
+	if f > 0.0:
+		capa.draw_arc(q, 25.0, -PI * 0.5, -PI * 0.5 + TAU * f, 40, Color("7b4fa0"), 6.0, true)
 	if not main.controles.tactil:
 		_tecla(q, "A" if main.controles.con_mando else "E", INK)
-	_texto(q + Vector2(0, -36), "Humo…" if f < 0.5 else "¡Una brasa!" if f < 0.85 else "¡Ya casi!", 27, INK)
+	_texto(q + Vector2(0, 52), "Frota sin parar" if f < 0.2 else "Sale humo…" if f < 0.5 else "¡Una brasa! Sopla" if f < 0.82 else "¡Ya casi!", 27, INK)
 
 # a los pies de Malva: con que tecla se come, cuando toca comer
 func _dibujar_comer() -> void:

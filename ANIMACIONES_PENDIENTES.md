@@ -32,7 +32,7 @@ Para el tutorial, más adelante:
 - [ ] `escribir`: anota en la libreta (8 cuadros, solo `abajo`)
 - [ ] `golpe`: recibe un golpe y se recupera (6 cuadros, 5 direcciones)
 
-Malva con poncho (después del salto de tiempo) necesita todas sus tiras aparte. Incluye además voltereta, tallar, romper rocas, marcar criaturas con el pelo, celebrar y los ataques de las 4 familias de armas.
+Malva con poncho (después del salto de tiempo) necesita todas sus tiras aparte. Hoy hay unas provisionales en `arte/meses/` y `textures/anim/meses/`, que el juego todavía no usa. Incluye además voltereta, tallar, romper rocas, marcar criaturas con el pelo, celebrar y los ataques de las 4 familias de armas.
 
 ## 2. Zorro bípedo (`entrada/zorro/`)
 Referencia: el zorro de `diseno/escena-camara-alta.jpg`.
